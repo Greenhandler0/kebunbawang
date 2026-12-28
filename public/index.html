@@ -156,7 +156,7 @@ const basah=()=>UJI&&UJI.hujan!=null?UJI.hujan:info.hujan;
 function muatInfo(){fetch('/api/info').then(r=>r.ok?r.json():null).then(d=>{if(!d)return;const ubah=d.wa!==info.wa||d.cuaca!==info.cuaca;info=d;if(ubah&&data.length&&!edit&&lapor<0)render()}).catch(()=>{})}
 function hujanTurun(t){x.fillStyle='#33415522';x.fillRect(-500,-500,1400,1300);for(let i=0;i<170;i++){const a=acak(i+900)*460-50,b=(acak(i+500)*330+t*230)%330-20;L([[a,b],[a-3,b+9]],'#e3f2ffb0',1)}}
 function suasanaMalam(t){x.fillStyle='#08103899';x.fillRect(-500,-500,1400,1300);
- if(!basah()){E(326,30,12,12,'#f4f1d0');E(331,26,10,10,'#1c2a55');for(let i=0;i<40;i++)E(acak(i+40)*350+5,acak(i+80)*55,.8,.8,`rgba(255,255,255,${.4+.5*Math.abs(Math.sin(t+i))})`)}
+ if(!basah()){E(262,26,12,12,'#f4f1d0');E(267,22,10,10,'#1c2a55');for(let i=0;i<40;i++)E(acak(i+40)*350+5,acak(i+80)*55,.8,.8,`rgba(255,255,255,${.4+.5*Math.abs(Math.sin(t+i))})`)}
  RUMAH.forEach(([a,b],i)=>{if(nyala(i))jendela(a,b)})}
 function kunang(t){for(let i=0;i<26;i++){const a=acak(i+300)*340+10+Math.sin(t*(.3+acak(i)*.4)+i)*18,b=75+acak(i+360)*180+Math.cos(t*(.4+acak(i+7)*.5)+i*2)*11,n=Math.max(0,Math.sin(t*(1.2+acak(i+3))+i*1.7));
  E(a,b,5,5,`rgba(214,255,90,${n*.18})`);E(a,b,2.4,2.4,`rgba(226,255,120,${n*.45})`);E(a,b,1,1,`rgba(255,255,200,${.25+n*.75})`)}}
@@ -343,7 +343,7 @@ function kerbau(a,b,f,t,jalan,lenguh){x.save();x.translate(a,b);x.scale(f,1);E(0
 function sawah(a,b,r,s,t,air){P([[a,b-s-4],[a+r+7,b],[a,b+s+4],[a-r-7,b]],'#a8743f');P([[a,b-s],[a+r,b],[a,b+s],[a-r,b]],air?'#5fbcd9':'#7fbf4f');
  for(let i=0;i<5;i++)for(let j=0;j<5;j++){const px=a+(i-j)*r/5.4,py=b+(i+j-4)*s/5.4,w=Math.sin(t*2+i+j)*1.5;L([[px-2+w,py-5],[px,py],[px+w,py-7]],air?'#4c9a3a':'#d6c247',1);L([[px,py],[px+2+w,py-5]],'#69b348',1)}}
 function kelapa(a,b,t){const s=Math.sin(t+a)*2;L([[a,b],[a+4,b-20],[a+3+s,b-38]],'#8a6238',3.5);for(let i=0;i<6;i++){const g=i*1.05+.2;x.strokeStyle=i%2?'#2f8f3b':'#48a845';x.lineWidth=3;x.beginPath();x.moveTo(a+3+s,b-38);x.quadraticCurveTo(a+3+s+Math.cos(g)*10,b-48+Math.sin(g)*4,a+3+s+Math.cos(g)*19,b-36+Math.sin(g)*9);x.stroke()}E(a+1+s,b-35,2.5,2.5,'#8b6b2a');E(a+6+s,b-35,2.5,2.5,'#8b6b2a')}
-function langit(t){const redup=malam()||basah();if(!redup)E(326,30,14,14,'#ffd85a');for(let i=0;i<3;i++){const a=(t*(6+i*3)+i*140)%460-50,b=16+i*14;const f=redup?'#aab4bd':'#fff';E(a,b,22,7,f);E(a+10,b-5,12,9,f)}}
+function langit(t){const redup=malam()||basah();if(!redup)E(262,26,14,14,'#ffd85a');for(let i=0;i<3;i++){const a=(t*(6+i*3)+i*140)%460-50,b=16+i*14;const f=redup?'#aab4bd':'#fff';E(a,b,22,7,f);E(a+10,b-5,12,9,f)}}
 const acak=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)};
 const diLadang=(a,b)=>Math.abs(a-180)/178+Math.abs(b-148)/103<1;
 function rumput(t){for(let i=0;i<240;i++){const a=acak(i)*400-20,b=92+acak(i+200)*300;if(diLadang(a,b))continue;const w=Math.sin(t*2+a/20)*1.5;
@@ -387,12 +387,13 @@ function gambar(ms){const t=ms/1000,d=devicePixelRatio||1,w=c.clientWidth,h=c.cl
   E(a,b-27,8,8,n==sel?'#ffd13f':'#fff');S(n+1,a,b-24,9)}
  if(Date.now()>gantiPetak&&!((data[acakPetak]||{}).aksi||jadwalKini())){gantiPetak=Date.now()+8000+Math.random()*7000;const lain=[0,1,2,3,4,5,6,7,8].filter(n=>n!==sel&&n!==acakPetak);acakPetak=lain[Math.floor(Math.random()*lain.length)]}
  [sel,acakPetak].forEach((n,i)=>{const o=data[n]||{},[a,b]=pos(n);petaniLadang(i,a+(i?15:-17),b+(i?5:-5),tahap(o),t,o.aksi)})
- ANTRE.splice(0).forEach(f=>f());depan(t);rumput(t);penyapa(t);ternak(t);ibuRumah(t);PET.slice().sort((p,q)=>p.b-q.b).forEach(p=>hewan(p,t));
+ ANTRE.splice(0).forEach(f=>f());rumput(t);depan(t);penyapa(t);ternak(t);ibuRumah(t);PET.slice().sort((p,q)=>p.b-q.b).forEach(p=>hewan(p,t));
  if(!malam()&&!basah())kupu(t);
   for(let n=0;n<9;n++){const o=data[n];if(o&&o.tanam&&prog(o)>=100)rayakan(n,t)}
   if(basah())hujanTurun(t);
-  if(malam()){suasanaMalam(t);for(let n=0;n<9;n++){const[a,b]=pos(n);E(a,b-27,8,8,n==sel?'#ffd13f':'#ffffffd0');S(n+1,a,b-24,9)}
+  if(malam()){suasanaMalam(t);
    if(!basah())kunang(t)}
+  for(let n=0;n<9;n++){const[a,b]=pos(n);E(a,b-27,8,8,n==sel?'#ffd13f':'#ffffffd0');S(n+1,a,b-24,9)}
   papanInfo();papanJadwal();gambarBalon();const[a,b]=pos(sel),y=b-50+Math.sin(t*4)*3;P([[a-6,y],[a+6,y],[a,y+9]],'#d6336c');
  requestAnimationFrame(gambar)}
 requestAnimationFrame(gambar);
