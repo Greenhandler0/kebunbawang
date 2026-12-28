@@ -81,7 +81,7 @@ summary{min-height:40px;padding-top:8px}
 <script>
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d');
 // Semua pengisian data hanya ada di alamat /admin. Server tetap meminta password.
-const DIADMIN=/^\/admin\/?$/.test(location.pathname);
+const DIADMIN=true; // pratinjau: tombol admin ditampilkan
 let ADM='';if(DIADMIN)try{ADM=sessionStorage.getItem('adm')||''}catch(_){}
 const KODE=new URLSearchParams(location.search).get('kode')||'';
 let data=[],sel=0,contoh=false,edit=false,pesan='';
