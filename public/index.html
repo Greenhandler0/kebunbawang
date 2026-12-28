@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kebun Bawang Isometrik: Investor</title>
@@ -81,7 +81,7 @@ summary{min-height:40px;padding-top:8px}
 <script>
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d');
 // Semua pengisian data hanya ada di alamat /admin. Server tetap meminta password.
-const DIADMIN=true; // pratinjau: tombol admin ditampilkan
+const DIADMIN=/^\/admin(\.html)?\/?$/i.test(location.pathname); // tombol admin hanya di /admin, sesudah login
 let ADM='';if(DIADMIN)try{ADM=sessionStorage.getItem('adm')||''}catch(_){}
 const KODE=new URLSearchParams(location.search).get('kode')||'';
 let data=[],sel=0,contoh=false,edit=false,pesan='';
@@ -406,7 +406,7 @@ function kurva(p){const g=v=>1/(1+Math.exp(-(v-55)/13)),Y=v=>66-g(v)*60;let q=''
 const cache={};
 const auth=()=>ADM?{Authorization:'Bearer '+ADM}:{};
 function ring(p){return `<svg viewBox="0 0 80 80" style="width:84px;flex:none"><circle cx="40" cy="40" r="33" fill="none" stroke="#e4ebe6" stroke-width="9"/><circle cx="40" cy="40" r="33" fill="none" stroke="#2f9a45" stroke-width="9" stroke-linecap="round" stroke-dasharray="${p*2.073} 208" transform="rotate(-90 40 40)"/><text x="40" y="45" text-anchor="middle" font-size="17" font-weight="800" fill="#17594a">${p}%</text></svg>`}
-function galeri(o){const f=o.foto||[],boleh=DIADMIN&&(ADM||contoh);
+function galeri(o){const f=o.foto||[],boleh=DIADMIN&&ADM;
  const nomor=q=>+String(q.h||'').slice(1)||0,musim=[...new Set(f.map(q=>q.musim||''))].sort((a,b)=>(b||'9').localeCompare(a||'9'));
  const kartu=q=>`<figure><img data-id="${esc(q.id)}" alt="Foto progres ${esc(q.cat)}"><figcaption><b>${esc(q.h)}</b> ${esc(q.tgl)}<br>${esc(q.cat)}${boleh?`<button class="hp" data-h="${esc(q.id)}">Hapus</button>`:''}</figcaption></figure>`;
  const deret=musim.map(m=>`<small style="display:block;margin-top:8px">${m?'Musim tanam '+tglID(m):'Musim ini'}</small><div class="gal">${f.filter(q=>(q.musim||'')===m).sort((a,b)=>nomor(a)-nomor(b)).map(kartu).join('')}</div>`).join('');
@@ -451,7 +451,7 @@ let lapor=-1;
 const hariIni=()=>new Date().toLocaleDateString('en-CA');
 const tglID=t=>t?new Date(t+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'-';
 const hasil=v=>{const jual=v.kg*v.harga,bersih=jual-v.modal-v.biaya;return{jual,kotor:jual-v.modal,bersih,investor:bersih*v.porsi/100}};
-function riwayat(o){const a=o.riwayat||[],adm=DIADMIN&&(ADM||contoh);if(!a.length)return '';const br=(l,v)=>`<div class="r"><span>${l}</span><b>${v}</b></div>`;
+function riwayat(o){const a=o.riwayat||[],adm=DIADMIN&&ADM;if(!a.length)return '';const br=(l,v)=>`<div class="r"><span>${l}</span><b>${v}</b></div>`;
  return '<div class="card"><b>📚 Riwayat musim</b>'+a.slice().reverse().map((v,n)=>{const h=hasil(v);return `<details ${n?'':'open'}><summary><b>Panen ${tglID(v.panen)}</b> · ${v.milik==='sendiri'?'🏠 milik sendiri':v.bukti?'✅ ada bukti':'⏳ belum ada bukti'}</summary>${br('Investor',esc(v.pemilik))}${br('Tanggal tanam',tglID(v.tanam))}${br('⚖️ Hasil timbang',v.kg+' kg')}${br('Harga jual per kg',rp(v.harga))}${br('Hasil jual',rp(h.jual))}${br('Investasi',rp(v.modal))}${br('Biaya perawatan',rp(v.biaya))}${br('Untung kotor',rp(h.kotor))}${br('Untung bersih',rp(h.bersih))}${br('Bagian investor ('+v.porsi+'%)',rp(h.investor))}${br('💸 Dibayar ke investor',rp(v.dibayar))}${v.catatan?`<small>📝 ${esc(v.catatan)}</small>`:''}${v.bukti?`<figure><img data-id="${esc(v.bukti)}" alt="Bukti transfer"><figcaption><b>Bukti transfer</b> ${tglID(v.panen)}</figcaption></figure>`:''}<button class="pdf" data-r="${esc(v.id)}">📄 Unduh PDF</button>${adm?`<label class="up">🧾 ${v.bukti?'Ganti':'Unggah'} bukti transfer<input class="bk" data-r="${esc(v.id)}" type="file" accept="image/*" hidden></label><button class="hr" data-r="${esc(v.id)}">Hapus laporan</button>`:''}</details>`}).join('')+'</div>'}
 function formPanen(o){const f=(k,l,t,v)=>`<label>${l}<input id="p_${k}" type="${t}" value="${esc(v)}"></label>`;
  return '<div class="card"><b>🧺 Laporan panen petak '+(sel+1)+'</b>'+f('panen','Tanggal panen','date',hariIni())+f('kg','Hasil timbang (kg)','number','')+f('harga','Harga jual per kg (Rp)','number',o.harga)+f('biaya','Total biaya perawatan (Rp, cek dengan nota)','number',hitung(o).rinci.reduce((a,q)=>a+q[1],0))+f('dibayar','Dibayar ke investor (Rp, kosong = modal + bagian untung)','number','')+f('catatan','Catatan','text','')+'<small>Setelah disimpan, tanggal tanam dikosongkan agar petak siap ditanami lagi.</small><button id="okp">Simpan laporan panen</button></div>'}
@@ -528,7 +528,7 @@ function ringkas(){
  return s}
 /* uang musim berjalan, ditulis sebagai hitungan berurutan */
 function uangMusim(milik){
- const adm=DIADMIN&&(ADM||contoh),br=(a,b,k='')=>`<div class="r ${k}"><span>${a}</span><b>${b}</b></div>`,jum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
+ const adm=DIADMIN&&ADM,br=(a,b,k='')=>`<div class="r ${k}"><span>${a}</span><b>${b}</b></div>`,jum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
  const H=milik.map(q=>hitung(q.o)),jual=jum(H,h=>h.jual),modal=jum(milik,q=>+q.o.modal||0),rawat=jum(H,h=>jum(h.rinci,r=>r[1])),bersih=jum(H,h=>h.bersih),inv=jum(H,h=>h.investor);
  let s='<div class="card"><b>💰 Perkiraan uang musim ini</b>';
  if(!milik.length)s+='<small class="ket">Belum ada angka yang bisa ditampilkan.</small>';
@@ -584,11 +584,11 @@ function pasangTab(){document.querySelectorAll('#tabs button:not(#tm)').forEach(
  document.querySelectorAll('.baris').forEach(b=>b.onclick=()=>{sel=+b.dataset.n;tab=0;render();$('p').scrollTop=0})}
 function render(){const o=data[sel]||{};let h=contoh?'<div class="card">Mode contoh: data tidak asli dan perubahan tidak tersimpan.</div>':'';
  if(pesan&&(tab||!/foto/i.test(pesan)))h+=`<div class="card">${pesan}</div>`;
- if(DIADMIN&&(ADM||contoh)&&!tab)h+=`<button id="ms">${massal?'Tutup pengaturan massal':'⚙️ Pengaturan massal'}</button>`;
- if(DIADMIN&&(ADM||contoh)&&!tab&&!massal)h+=`<button id="ed">${edit?'Batal':'✏️ Edit petak '+(sel+1)}</button>`;
- if(DIADMIN&&(ADM||contoh)&&!tab&&!massal&&o.pemilik&&o.tanam&&!edit)h+=`<button id="cp">${lapor===sel?'Batal':'🧺 Catat panen'}</button>`;
- if(!tab&&!(DIADMIN&&(ADM||contoh))&&(info.wa||UJI))h+=`<a class="tanya" target="_blank" rel="noopener" href="https://wa.me/${info.wa}?text=${encodeURIComponent('Halo, saya mau tanya soal Petak '+(sel+1)+'.')}">💬 Tanya pengelola</a>`;
- if(tab)h+=ringkas();else if(massal&&DIADMIN&&(ADM||contoh))h+=formMassal();else if(edit){const jenis=o.milik==='sendiri'?'sendiri':o.porsi==100?'investor':'bagi';h+='<div class="card form edit"><label>Kepemilikan<select id="f_jenis">'+[['bagi','Bagi hasil'],['investor','100% investor'],['sendiri','100% pengelola (milik sendiri)']].map(([k,l])=>`<option value="${k}"${k===jenis?' selected':''}>${l}</option>`).join('')+'</select></label>'+F.filter(q=>!SERING.includes(q[0])).map(([k,l,t])=>`<label>${({pemilik:'Pemilik',ket:'Catatan',tanam:'Tgl tanam'})[k]||l}<input id="f_${k}" type="${t}" value="${esc(o[k])}"></label>`).join('')+'<button id="ok">Simpan</button></div>'}
+ if(DIADMIN&&ADM&&!tab)h+=`<button id="ms">${massal?'Tutup pengaturan massal':'⚙️ Pengaturan massal'}</button>`;
+ if(DIADMIN&&ADM&&!tab&&!massal)h+=`<button id="ed">${edit?'Batal':'✏️ Edit petak '+(sel+1)}</button>`;
+ if(DIADMIN&&ADM&&!tab&&!massal&&o.pemilik&&o.tanam&&!edit)h+=`<button id="cp">${lapor===sel?'Batal':'🧺 Catat panen'}</button>`;
+ if(!tab&&!(DIADMIN&&ADM)&&(info.wa||UJI))h+=`<a class="tanya" target="_blank" rel="noopener" href="https://wa.me/${info.wa}?text=${encodeURIComponent('Halo, saya mau tanya soal Petak '+(sel+1)+'.')}">💬 Tanya pengelola</a>`;
+ if(tab)h+=ringkas();else if(massal&&DIADMIN&&ADM)h+=formMassal();else if(edit){const jenis=o.milik==='sendiri'?'sendiri':o.porsi==100?'investor':'bagi';h+='<div class="card form edit"><label>Kepemilikan<select id="f_jenis">'+[['bagi','Bagi hasil'],['investor','100% investor'],['sendiri','100% pengelola (milik sendiri)']].map(([k,l])=>`<option value="${k}"${k===jenis?' selected':''}>${l}</option>`).join('')+'</select></label>'+F.filter(q=>!SERING.includes(q[0])).map(([k,l,t])=>`<label>${({pemilik:'Pemilik',ket:'Catatan',tanam:'Tgl tanam'})[k]||l}<input id="f_${k}" type="${t}" value="${esc(o[k])}"></label>`).join('')+'<button id="ok">Simpan</button></div>'}
  else h+=lapor===sel?formPanen(o):detail(o);
  if(ADM&&o.kode&&!tab)h+=`<div class="card"><small>Tautan investor: <b>${location.origin}/?kode=${esc(o.kode)}</b></small></div>`;
  if(DIADMIN&&!ADM&&!contoh)h='<div class="card"><input id="pw" type="password" placeholder="Password admin"><button id="in">Masuk admin</button></div>'+h;
