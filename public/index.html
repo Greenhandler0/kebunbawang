@@ -156,10 +156,10 @@ function detail(o){const p=prog(o),h=hariKe(o),lama=o.lama||60,k=tahap(o),sisa=M
  let s=`<div class="card flex">${ring(p)}<div><small>Petak ${sel+1}</small><h3>${['🟤','🌱','🌿','🧅','🎉'][k]} ${TAHAP[k]}</h3><span class="pill">${h<0?'Belum tanam':'H'+h}</span> <span class="pill gold">${h<0?'Menunggu jadwal':sisa?sisa+' hari lagi panen':'Waktunya panen'}</span></div></div>
  <div class="steps card">${['🟤','🌱','🌿','🧅','🎉'].map((e,i)=>`<span class="${i<=k?'on':''}"><i>${e}</i>${['Olah','Tanam','Tumbuh','Umbi','Panen'][i]}</span>`).join('')}</div>`;
  if(o.pemilik===undefined)return s+'<div class="card">🔒 Detail dan foto petak ini hanya untuk pemiliknya.</div>'+riwayat(o);
- if(!o.pemilik)return s+'<div class="card">✨ Petak ini belum ada pemiliknya.</div>'+galeri(o)+riwayat(o);
+ if(!o.pemilik)return s+'<div class="card">✨ Petak ini belum ada pemiliknya.</div>'+galeri(o)+jadwal(o)+riwayat(o);
  const panen=o.kg*o.rasio,H=hitung(o),untung=H.investor,br=(a,b)=>`<div class="r"><span>${a}</span><b>${b}</b></div>`,balik=Math.max(0,o.modal+untung),st=(e,a,b)=>`<div class="st"><i>${e}</i><small>${a}</small><b>${b}</b></div>`;
  return s+`<div class="hero"><small>Kebun milik</small><h2>👤 ${esc(o.pemilik)}</h2><small>Perkiraan ${untung<0?'rugi':'untung bersih'} untuk investor saat panen</small><strong>${rp(untung)}</strong><div class="hari"><div><small>Rata-rata per hari</small><b>${rp(untung/lama)}</b></div>${h<0?'':`<div><small>Terkumpul s.d. H${Math.min(h,lama)}</small><b>${rp(untung*Math.min(h,lama)/lama)}</b></div>`}</div></div>
- <div class="grid">${st('💰','Investasi',rp(o.modal))}${st('🧅','Bibit',o.kg+' kg')}${st('🧺','Perkiraan panen',Math.round(panen)+' kg')}${st('🤝','Bagi hasil',o.porsi+'%')}</div><div class="card"><b>🧮 Hitungan untung bersih (perkiraan)</b>${br('🧺 Hasil jual ('+Math.round(panen)+' kg × '+rp(o.harga)+')',rp(H.jual))}${br('💰 Investasi',rp(-o.modal))}${H.rinci.map(([l,v])=>br(l,rp(-v))).join('')}${br(H.bersih<0?'<b>Rugi bersih kebun</b>':'<b>Untung bersih kebun</b>',rp(H.bersih))}${br('🤝 Bagian investor ('+o.porsi+'%)',rp(untung))}${br('Bagian pengelola ('+(100-o.porsi)+'%)',rp(H.bersih-untung))}</div>${galeri(o)}<div class="card"><b>📊 Grafik perkiraan</b><br>${grafik([['Investasi',o.modal,'#f08a35'],['Diterima investor',balik,'#2f9a45']])}${kurva(p)}</div>${o.ket?`<div class="card">📝 ${esc(o.ket)}</div>`:''}${riwayat(o)}`}
+ <div class="grid">${st('💰','Investasi',rp(o.modal))}${st('🧅','Bibit',o.kg+' kg')}${st('🧺','Perkiraan panen',Math.round(panen)+' kg')}${st('🤝','Bagi hasil',o.porsi+'%')}</div><div class="card"><b>🧮 Hitungan untung bersih (perkiraan)</b>${br('🧺 Hasil jual ('+Math.round(panen)+' kg × '+rp(o.harga)+')',rp(H.jual))}${br('💰 Investasi',rp(-o.modal))}${H.rinci.map(([l,v])=>br(l,rp(-v))).join('')}${br(H.bersih<0?'<b>Rugi bersih kebun</b>':'<b>Untung bersih kebun</b>',rp(H.bersih))}${br('🤝 Bagian investor ('+o.porsi+'%)',rp(untung))}${br('Bagian pengelola ('+(100-o.porsi)+'%)',rp(H.bersih-untung))}</div>${galeri(o)}<div class="card"><b>📊 Grafik perkiraan</b><br>${grafik([['Investasi',o.modal,'#f08a35'],['Diterima investor',balik,'#2f9a45']])}${kurva(p)}</div>${o.ket?`<div class="card">📝 ${esc(o.ket)}</div>`:''}${jadwal(o)}${riwayat(o)}`}
 function simpanFoto(i,foto,m){const baru=data.slice();baru[i]={...data[i],foto};const beres=()=>{data=baru;pesan=m;render()};
  if(contoh)return Promise.resolve(beres());
  return fetch('/api/petak',{method:'POST',headers:auth(),body:JSON.stringify(baru)}).then(r=>{if(!r.ok)throw 0;beres()})}
@@ -177,6 +177,13 @@ function pasangFoto(){foto=[...document.querySelectorAll('img[data-id]')];foto.f
  if($('file'))$('file').onchange=e=>{if(e.target.files[0])unggah(e.target.files[0])};
  document.querySelectorAll('.hp').forEach(b=>b.onclick=()=>{if(!b.dataset.y){b.dataset.y=1;b.textContent='Ketuk lagi';return}const id=b.dataset.h;
   simpanFoto(sel,data[sel].foto.filter(q=>q.id!==id),'Foto dihapus.').then(()=>{if(!contoh)fetch('/api/foto?hapus='+encodeURIComponent(id),{method:'POST',headers:auth()})}).catch(()=>{b.textContent='Gagal'})})}
+/* ---------- jadwal kebun (otomatis, tanpa isian) ---------- */
+const PUPUK_HST=[10,20,30]; // hari pemupukan; semprot: tiap HST genap sampai 7 hari sebelum panen
+function jadwal(o){if(!o.tanam)return '';const h=hariKe(o),lama=o.lama||60,br=(a,b)=>`<div class="r"><span>${a}</span><b>${b}</b></div>`;
+ const tgl=n=>{const d=new Date(o.tanam+'T00:00');d.setDate(d.getDate()+n);return d.toLocaleDateString('id-ID',{day:'numeric',month:'short'})};
+ const semprot=n=>n>0&&n%2===0&&n<=lama-7,pupuk=PUPUK_HST.indexOf(h),kini=[pupuk>=0?'🌾 Pupuk '+(pupuk+1):'',semprot(h)?'🧴 Semprot':''].filter(Boolean).join(' + ');
+ const np=PUPUK_HST.findIndex(d=>d>h);let ns=Math.max(h+1,2);ns+=ns%2;
+ return '<div class="card"><b>📅 Jadwal kebun (rencana)</b>'+(h<lama?br('Hari ini',kini||'👀 Pantau tanaman'):'')+(np>=0?br('🌾 Pupuk '+(np+1),tgl(PUPUK_HST[np])):'')+(semprot(ns)?br('🧴 Semprot berikutnya',tgl(ns)):'')+br('🎉 Panen',h<lama?tgl(lama):'sudah waktunya')+'</div>'}
 /* ---------- laporan panen & riwayat musim ---------- */
 let lapor=-1;
 const hariIni=()=>new Date().toLocaleDateString('en-CA');
