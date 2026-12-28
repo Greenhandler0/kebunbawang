@@ -258,6 +258,7 @@ function ringkas(){
  const rata=aktif.length?Math.round(aktif.reduce((t,q)=>t+q.p,0)/aktif.length):0,dekat=aktif[0];
  let s=`<div class="grid kecil">${st('🌱','Petak ditanami',aktif.length+' dari 9')}${st('⏳','Panen terdekat',dekat?(dekat.sisa?dekat.sisa+' hari lagi':'Sekarang'):'-')}${st('📈','Rata-rata progres',rata+'%')}${st('🧺',kotor<0?'Perkiraan rugi kotor':'Perkiraan kotor',milik.length?rp(kotor):'🔒')}${st('💰',bersih<0?'Perkiraan rugi bersih':'Perkiraan bersih',milik.length?rp(bersih):'🔒')}${st('🤝','Perkiraan investor',milik.length?rp(total):'🔒')}</div>`;
  s+=aktif.length?'<div class="card daftar">'+aktif.map(q=>`<button class="brs baris" data-n="${q.i}" title="${TAHAP[tahap(q.o)]}" aria-label="Petak ${q.i+1}, ${TAHAP[tahap(q.o)]}, ${q.sisa?q.sisa+' hari lagi':'siap panen'}"><span>${['🟤','🌱','🌿','🧅','🎉'][tahap(q.o)]}</span><b>Petak ${q.i+1}</b><span class="bar"><div style="width:${q.p}%"></div></span><b>${q.sisa?q.sisa+' hari':'Panen'}</b><small>${q.o.pemilik?rp(uang(q.o)):q.p+'%'}</small></button>`).join('')+'</div>':'<div class="card">Belum ada petak yang ditanami.</div>';
+ s=pengelola()+s;
  const kabar=semua.flatMap(q=>(q.o.foto||[]).map((f,k)=>({f,i:q.i,k}))).slice(-5).reverse();
  if(kabar.length)s+='<div class="card"><b>📝 Kabar terbaru</b>'+kabar.map(q=>`<div class="r"><span>📸 Petak ${q.i+1}: ${esc(q.f.cat||'Foto progres')}</span><b>${esc(q.f.tgl)}</b></div>`).join('')+'</div>';
  return s+''}
@@ -266,6 +267,16 @@ let tema='';try{tema=localStorage.getItem('tema')||''}catch(_){}
 function pakaiTema(t){tema=t;document.documentElement.dataset.theme=t;$('tm').textContent=t=='dark'?'☀️':'🌙';$('tm').setAttribute('aria-label',t=='dark'?'Pakai tema terang':'Pakai tema gelap')}
 pakaiTema(tema||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
 $('tm').onclick=()=>{pakaiTema(tema=='dark'?'light':'dark');try{localStorage.setItem('tema',tema)}catch(_){}};
+/* ---------- rangkuman pengelola (hanya /admin) ---------- */
+function pengelola(){if(!(DIADMIN&&(ADM||contoh)))return '';
+ const br=(a,b)=>`<div class="r"><span>${a}</span><b>${b}</b></div>`,jum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
+ const jalan=data.filter(o=>o.tanam&&o.pemilik),H=jalan.map(hitung),R=data.flatMap(o=>o.riwayat||[]),HR=R.map(hasil),tunggu=R.filter(v=>!v.bukti).length;
+ const bersih=jum(H,h=>h.bersih),inv=jum(H,h=>h.investor),nb=jum(HR,h=>h.bersih),ni=jum(HR,h=>h.investor);
+ return '<div class="card"><b>💼 Rangkuman pengelola</b><br><small>Musim berjalan (perkiraan) · '+jalan.length+' petak</small>'
+  +br('Hasil jual',rp(jum(H,h=>h.jual)))+br('Investasi',rp(-jum(jalan,o=>+o.modal||0)))+br('Biaya perawatan',rp(-jum(H,h=>jum(h.rinci,q=>q[1]))))+br('Untung bersih',rp(bersih))+br('Bagian investor',rp(inv))+br('<b>💰 Bagian saya</b>',rp(bersih-inv))
+  +br('Perlu disiapkan untuk investor',rp(jum(jalan,o=>Math.max(0,o.modal+hitung(o).investor))))
+  +'<small style="display:block;margin-top:10px">Sudah panen (angka laporan) · '+R.length+' panen</small>'
+  +(R.length?br('Hasil jual',rp(jum(HR,h=>h.jual)))+br('Untung bersih',rp(nb))+br('<b>💰 Bagian saya</b>',rp(nb-ni))+br('Dibayar ke investor',rp(jum(R,v=>v.dibayar)))+br('Belum ada bukti transfer',tunggu+' laporan'):'<small style="display:block">Belum ada panen yang dicatat.</small>')+'</div>'}
 function pasangTab(){document.querySelectorAll('#tabs button:not(#tm)').forEach((b,i)=>{b.setAttribute('aria-pressed',i==tab);b.onclick=()=>{tab=i;edit=false;pesan='';render();$('p').scrollTop=0}});
  document.querySelectorAll('.baris').forEach(b=>b.onclick=()=>{sel=+b.dataset.n;tab=0;render();$('p').scrollTop=0})}
 function render(){const o=data[sel]||{};let h=contoh?'<div class="card">Mode contoh: data tidak asli dan perubahan tidak tersimpan.</div>':'';
