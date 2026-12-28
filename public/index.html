@@ -396,7 +396,7 @@ c.onclick=e=>{const r=c.getBoundingClientRect(),s=Math.min(r.width/360,r.height/
    if(data[n]&&tahap(data[n])){GOYANG[n]=Date.now()+1600;ucap(infoTanaman(n),()=>[a,b-18])}else balon=null;
    return pilihPetak(n)}}};
 /* ---------- detail & edit ---------- */
-const F=[['pemilik','Pemilik / investor','text'],['ket','Keterangan','text'],['tanam','Tanggal tanam (kosong = belum tanam)','date'],['lama','Umur panen (hari)','number'],['progres','Progres % (kosong = otomatis)','number'],['modal','Investasi (Rp)','number'],['kg','Bibit (kg)','number'],['rasio','Panen per 1 kg bibit (kg)','number'],['harga','Harga jual per kg (Rp)','number'],['porsi','Bagi hasil investor (%)','number'],['pupuk','Pupuk (Rp, kosong = perkiraan)','number'],['obat','Obat / pestisida (Rp, kosong = perkiraan)','number'],['tenaga','Tenaga kerja (Rp, kosong = perkiraan)','number'],['lain','Air & lain-lain (Rp, kosong = perkiraan)','number']];
+const F=[['pemilik','Pemilik / investor','text'],['ket','Keterangan','text'],['tanam','Tanggal tanam (kosong = belum tanam)','date'],['lama','Umur panen (hari)','number'],['progres','Progres % (kosong = otomatis)','number'],['modal','Investasi (Rp)','number'],['kg','Bibit (kg)','number'],['luas','Luas tanam (m², 0 = dari bibit)','number'],['rasio','Panen per 1 kg bibit (kg)','number'],['harga','Harga jual per kg (Rp)','number'],['porsi','Bagi hasil investor (%)','number'],['pupuk','Pupuk (Rp, kosong = perkiraan)','number'],['obat','Obat / pestisida (Rp, kosong = perkiraan)','number'],['tenaga','Tenaga kerja (Rp, kosong = perkiraan)','number'],['lain','Air & lain-lain (Rp, kosong = perkiraan)','number']];
 /* perkiraan biaya per kg bibit (Rp); ubah di sini bila harga setempat berbeda */
 const BIAYA=[['pupuk','🌾 Pupuk',11000],['obat','🧴 Obat / pestisida',8000],['tenaga','👨‍🌾 Tenaga kerja',22000],['lain','💧 Air & lain-lain',3000]];
 const biaya=(o,k,t)=>o[k]===''||o[k]==null?(+o.kg||0)*t:+o[k];
@@ -514,6 +514,20 @@ function pasangPanen(){document.querySelectorAll('.pdf').forEach(b=>b.onclick=()
   simpanPetak(sel,{riwayat:data[sel].riwayat.filter(q=>q!==v)},'Laporan panen dihapus.').then(()=>hapusFile(v.bukti)).catch(()=>{b.textContent='Gagal'})})}
 let tab=0;
 const uang=o=>o.milik==='sendiri'?hitung(o).bersih:hitung(o).investor;
+/* ---------- kebutuhan pupuk (hanya admin) ---------- */
+const M2_PER_KG=8; // 1 kg bibit umbi kira-kira cukup untuk 8 m² (1,25 ton/ha); ubah sesuai ukuran umbi
+// takaran kg per 100 m²: [HST, nama tahap, takaran]
+const DOSIS=[[0,'Dasar',{'NPK 16-16-16':2,Ultradap:1,KCl:.5}],[10,'10 HST',{ZA:.75,'NPK 16-16-16':.5}],[20,'20 HST',{ZA:.75,'NPK 16-16-16':.5}],[30,'30 HST',{'NPK 16-16-16':1,KCl:.75}]];
+const luasTanam=o=>+o.luas||(+o.kg||0)*M2_PER_KG;
+const angka=v=>v.toLocaleString('id-ID',{maximumFractionDigits:2});
+const jumlahPupuk=(daftar)=>daftar.reduce((t,[d,l])=>{Object.entries(d).forEach(([n,v])=>t[n]=(t[n]||0)+v*l/100);return t},{});
+const barisPupuk=t=>Object.entries(t).map(([n,v])=>`<div class="r"><span>${n}</span><b>${angka(v)} kg</b></div>`).join('');
+function kartuPupuk(o){const l=luasTanam(o);if(!l)return '<div class="card"><b>🌾 Kebutuhan pupuk</b><small class="ket">Isi luas tanam atau jumlah bibit lewat Edit petak.</small></div>';
+ return `<div class="card"><b>🌾 Kebutuhan pupuk semusim</b><small class="ket">Luas ${angka(l)} m²${+o.luas?'':` (perkiraan dari ${angka(+o.kg)} kg bibit)`} · bibit yang cocok ±${angka(l/M2_PER_KG)} kg</small>`
+ +barisPupuk(jumlahPupuk(DOSIS.map(q=>[q[2],l])))+'<details><summary>Rincian per jadwal</summary>'+DOSIS.map(([,nama,d])=>`<small style="display:block;margin-top:8px">${nama}</small>`+barisPupuk(jumlahPupuk([[d,l]]))).join('')+'</details></div>'}
+// total 9 petak: hanya tahap yang belum lewat (petak belum tanam dihitung penuh)
+function belanjaPupuk(){const t=jumlahPupuk(data.flatMap(o=>{const h=o.tanam?hariKe(o):-1;if(o.tanam&&h>=(o.lama||60))return[];return DOSIS.filter(q=>h<0||q[0]>=h).map(q=>[q[2],luasTanam(o)])}).filter(q=>q[1]));
+ return '<div class="card"><b>🛒 Pupuk yang perlu dibeli</b><small class="ket">Semua petak, untuk jadwal mulai hari ini. Stok di gudang belum dikurangi.</small>'+(barisPupuk(t)||'<small class="ket">Tidak ada jadwal pupuk tersisa.</small>')+'</div>'}
 function ringkas(){
  const semua=data.map((o,i)=>({o,i,h:hariKe(o),p:prog(o)})),aktif=semua.filter(q=>q.o.tanam).map(q=>({...q,sisa:Math.max(0,(q.o.lama||60)-q.h)})).sort((a,b)=>a.sisa-b.sisa);
  /* tugas hari ini: petak dengan tugas sama digabung jadi satu baris */
@@ -522,6 +536,7 @@ function ringkas(){
  const tugas=(t,a)=>a.length?`<div class="r"><span>${t}</span><b>Petak ${a.sort((x,y)=>x-y).join(', ')}</b></div>`:'';
  let s='<div class="card"><b>✅ Hari ini</b>'+(tugas('🎉 Siap dipanen',panen)+tugas('🌾 Beri pupuk',pupuk)+tugas('🧴 Semprot',semprot)||'<small class="ket">Tidak ada jadwal khusus. Cukup pantau tanaman.</small>')+'</div>';
  s+=aktif.length?`<div class="card daftar"><b>🗓️ Kapan panen?</b><small class="ket">${aktif.length}/9 petak ditanami · HST = hari setelah tanam</small>`+aktif.map(q=>`<button class="brs baris" data-n="${q.i}" title="${TAHAP[tahap(q.o)]}" aria-label="Petak ${q.i+1}, ${TAHAP[tahap(q.o)]}, ${q.h<0?'belum ditanam':q.h+' hari setelah tanam'}, ${q.sisa?q.sisa+' hari lagi':'siap panen'}"><span>${['🟤','🌱','🌿','🧅','🎉'][tahap(q.o)]}</span><b>Petak ${q.i+1}</b><span class="hst">${q.h<0?'belum tanam':q.h+' HST'}</span><span class="bar"><span style="width:${q.p}%"></span></span><b>${q.sisa?q.sisa+' hari':'Panen'}</b></button>`).join('')+'</div>':'<div class="card">Belum ada petak yang ditanami.</div>';
+ if(DIADMIN&&ADM)s+=belanjaPupuk();
  s+=uangMusim(aktif.filter(q=>q.o.pemilik));
  const kabar=semua.flatMap(q=>(q.o.foto||[]).map(f=>({f,i:q.i}))).slice(-3).reverse();
  if(kabar.length)s+='<div class="card"><b>📸 Foto terbaru</b>'+kabar.map(q=>`<div class="r"><span>Petak ${q.i+1}: ${esc(q.f.cat||'Foto progres')}</span><b>${esc(q.f.tgl)}</b></div>`).join('')+'</div>';
@@ -546,7 +561,7 @@ $('tm').onclick=()=>{pakaiTema(tema=='dark'?'light':'dark');try{localStorage.set
 /* ---------- pengaturan massal (hanya admin): satu isian untuk banyak petak ---------- */
 let massal=false;
 const SERING=['rasio','harga']; // sering diubah: hanya ada di pengaturan massal
-const MASSAL=['lama','progres','modal','kg','rasio','harga','porsi','pupuk','obat','tenaga','lain'],OTO=['progres','pupuk','obat','tenaga','lain'];
+const MASSAL=['lama','progres','modal','kg','luas','rasio','harga','porsi','pupuk','obat','tenaga','lain'],OTO=['progres','pupuk','obat','tenaga','lain'];
 function formMassal(){return '<div class="card form"><small class="ket">Hanya yang diisi yang berubah. Angka berlaku <b>per petak</b>.</small><div class="pilih"><label><input id="m_semua" type="checkbox" checked><span>Semua</span></label>'
  +data.map((_,i)=>`<label><input class="m_petak" type="checkbox" value="${i}" checked aria-label="Petak ${i+1}"><span>${i+1}</span></label>`).join('')+'</div>'
  +[F.filter(q=>SERING.includes(q[0])),F.filter(q=>MASSAL.includes(q[0])&&!SERING.includes(q[0]))].map((grup,g)=>(g?'<details><summary>⚙️ Pengaturan lainnya</summary>':'<div class="sering"><b>💲 Sering diubah</b>')+grup.map(([k,l])=>`<label>${l.replace(/ \(kosong = otomatis\)|, kosong = perkiraan/,'')}<input id="m_${k}" type="number" min="0" placeholder="tidak diubah"></label>`+(OTO.includes(k)?`<label class="semua"><input id="o_${k}" type="checkbox"> Kembalikan ke ${k==='progres'?'otomatis':'perkiraan'}</label>`:'')).join('')+(g?'</details>':'</div>')).join('')
@@ -566,8 +581,8 @@ function pasangMassal(){if(!$('mok'))return;const kotak=[...document.querySelect
   if(contoh)return beres();tombol.disabled=true;
   fetch('/api/petak',{method:'POST',headers:auth(),body:JSON.stringify(baru)}).then(r=>{if(!r.ok)throw 0;beres()}).catch(()=>{tombol.disabled=false;batal();$('m_info').textContent='Gagal menyimpan, coba lagi.'})}}
 /* bar geser + isian manual. [maksimum bar, langkah, satuan]; angka di atas maksimum tetap bisa diketik */
-const RENTANG={lama:[120,1,'hari'],progres:[100,1,'%'],modal:[20000000,100000,'Rp'],kg:[200,1,'kg'],rasio:[20,.5,'kg'],harga:[80000,500,'Rp'],porsi:[100,5,'%'],pupuk:[5000000,50000,'Rp'],obat:[5000000,50000,'Rp'],tenaga:[5000000,50000,'Rp'],lain:[5000000,50000,'Rp']};
-const NAMA={lama:'Umur panen',progres:'Progres',modal:'Investasi',kg:'Bibit',rasio:'Panen/kg bibit',harga:'Harga jual/kg',porsi:'Bagi investor',pupuk:'Pupuk',obat:'Obat/pestisida',tenaga:'Tenaga kerja',lain:'Air & lainnya'};
+const RENTANG={lama:[120,1,'hari'],progres:[100,1,'%'],modal:[20000000,100000,'Rp'],kg:[200,1,'kg'],luas:[1000,1,'m²'],rasio:[20,.5,'kg'],harga:[80000,500,'Rp'],porsi:[100,5,'%'],pupuk:[5000000,50000,'Rp'],obat:[5000000,50000,'Rp'],tenaga:[5000000,50000,'Rp'],lain:[5000000,50000,'Rp']};
+const NAMA={lama:'Umur panen',progres:'Progres',modal:'Investasi',kg:'Bibit',luas:'Luas tanam',rasio:'Panen/kg bibit',harga:'Harga jual/kg',porsi:'Bagi investor',pupuk:'Pupuk',obat:'Obat/pestisida',tenaga:'Tenaga kerja',lain:'Air & lainnya'};
 function pasangGeser(){let lipat;Object.entries(RENTANG).forEach(([k,[maks,langkah,sat]])=>['m_','f_'].forEach(aw=>{const n=$(aw+k);if(!n)return;
  const lbl=n.parentNode,kotak=document.createElement('div'),bar=document.createElement('input'),nama=document.createElement('span'),ket=document.createElement('small'),oto=$('o_'+k),biaya=OTO.includes(k)&&k!=='progres';
  kotak.className='geser';bar.type='range';bar.min=0;bar.max=maks;bar.step=langkah;bar.setAttribute('aria-label',NAMA[k]);n.min=0;n.inputMode='decimal';n.setAttribute('aria-label',NAMA[k]);
@@ -589,7 +604,7 @@ function render(){const o=data[sel]||{};let h=contoh?'<div class="card">Mode con
  if(DIADMIN&&ADM&&!tab&&!massal&&o.pemilik&&o.tanam&&!edit)h+=`<button id="cp">${lapor===sel?'Batal':'🧺 Catat panen'}</button>`;
  if(!tab&&!(DIADMIN&&ADM)&&(info.wa||UJI))h+=`<a class="tanya" target="_blank" rel="noopener" href="https://wa.me/${info.wa}?text=${encodeURIComponent('Halo, saya mau tanya soal Petak '+(sel+1)+'.')}">💬 Tanya pengelola</a>`;
  if(tab)h+=ringkas();else if(massal&&DIADMIN&&ADM)h+=formMassal();else if(edit){const jenis=o.milik==='sendiri'?'sendiri':o.porsi==100?'investor':'bagi';h+='<div class="card form edit"><label>Kepemilikan<select id="f_jenis">'+[['bagi','Bagi hasil'],['investor','100% investor'],['sendiri','100% pengelola (milik sendiri)']].map(([k,l])=>`<option value="${k}"${k===jenis?' selected':''}>${l}</option>`).join('')+'</select></label>'+F.filter(q=>!SERING.includes(q[0])).map(([k,l,t])=>`<label>${({pemilik:'Pemilik',ket:'Catatan',tanam:'Tgl tanam'})[k]||l}<input id="f_${k}" type="${t}" value="${esc(o[k])}"></label>`).join('')+'<button id="ok">Simpan</button></div>'}
- else h+=lapor===sel?formPanen(o):detail(o);
+ else h+=lapor===sel?formPanen(o):detail(o)+(DIADMIN&&ADM?kartuPupuk(o):'');
  if(ADM&&o.kode&&!tab)h+=`<div class="card"><small>Tautan investor: <b>${location.origin}/?kode=${esc(o.kode)}</b></small></div>`;
  if(DIADMIN&&!ADM&&!contoh)h='<div class="card"><input id="pw" type="password" placeholder="Password admin"><button id="in">Masuk admin</button></div>'+h;
  if(info.cuaca)h+='<small>Cuaca: <a href="https://api.met.no" target="_blank" rel="noopener">MET Norway</a> (CC BY 4.0)</small>';
@@ -617,7 +632,7 @@ function simpan(){const n={...data[sel]};F.filter(q=>!SERING.includes(q[0])).for
  const beres=m=>{data=baru;edit=false;pesan=m;render()};
  if(contoh)return beres('Diubah (hanya di layar ini).');
  fetch('/api/petak',{method:'POST',headers:{Authorization:'Bearer '+ADM},body:JSON.stringify(baru)}).then(r=>{if(!r.ok)throw 0;beres('Tersimpan.')}).catch(()=>{$('ok').textContent='Gagal menyimpan, coba lagi'})}
-const kosong=()=>({pemilik:'',kode:'',ket:'',tanam:'',lama:60,progres:'',modal:0,kg:0,rasio:9,harga:28000,porsi:50});
+const kosong=()=>({pemilik:'',kode:'',ket:'',tanam:'',lama:60,progres:'',modal:0,kg:0,luas:0,rasio:9,harga:28000,porsi:50});
 function muat(){fetch('/api/petak?kode='+encodeURIComponent(KODE),{cache:'no-store',headers:ADM?{Authorization:'Bearer '+ADM}:{}}).then(r=>{if(r.status==401){ADM='';pesan='Password salah.';return null}if(!r.ok)throw 0;return r.json()}).then(d=>{if(d===null)return render();if(!Array.isArray(d))throw 0;
  if(ADM){pesan='';try{sessionStorage.setItem('adm',ADM)}catch(_){}}
  data=d.length?d:Array.from({length:9},kosong);let i=data.findIndex(o=>o.pemilik);if(i<0)i=data.findIndex(o=>o.riwayat);sel=Math.max(0,i);data.forEach(o=>delete o.aksi);/* perintah lama diabaikan */render()}).catch(()=>{ADM='';contoh=true;
