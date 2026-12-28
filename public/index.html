@@ -77,6 +77,18 @@ summary{min-height:40px;padding-top:8px}
 .pilih span{display:flex;align-items:center;justify-content:center;height:36px;border-radius:8px;background:var(--tr);font-size:13px}
 .pilih input:checked+span{background:#17594a;color:#fff;font-weight:700}.pilih input:focus-visible+span{outline:2px solid var(--ac)}
 .sering{background:var(--soft);border-radius:10px;padding:6px 8px;margin:6px 0}.sering .geser:last-child{border-bottom:0}
+/* iPad / tablet tegak */
+@media (min-width:700px){
+main{max-width:none}#tabs,#p{padding-left:max(16px,calc((100% - 720px)/2));padding-right:max(16px,calc((100% - 720px)/2))}
+body{font-size:16px}figure{flex-basis:48%}figure img{height:260px}
+}
+/* iPad / layar lebar mendatar: ladang di kiri, panel di kanan */
+@media (min-width:900px) and (orientation:landscape){
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(380px,1fr);grid-template-rows:auto minmax(0,1fr)}
+canvas{grid-column:1;grid-row:1/3;height:100%!important;min-width:0;min-height:0}
+#tabs{grid-column:2;grid-row:1;padding:10px 14px 0}#p{grid-column:2;grid-row:2;padding:10px 14px}
+figure{flex-basis:86%}
+}
 </style></head><body><main><canvas id="c" role="img" aria-label="Sembilan petak ladang bawang, ketuk untuk melihat detail"></canvas><nav id="tabs"><button>🌾 Detail Petak</button><button>📋 Aktivitas</button><button id="tm"></button></nav><div id="p"></div></main><div id="lb" role="dialog" aria-label="Foto progres"><small id="lbt"></small><img id="lbi" alt="Foto progres ladang"><div><button id="lbp">‹ Sebelumnya</button><button id="lbx">Tutup</button><button id="lbn">Berikutnya ›</button></div></div>
 <script>
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d');
