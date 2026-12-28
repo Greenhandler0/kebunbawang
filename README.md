@@ -8,6 +8,7 @@ Halaman untuk memantau ladang bawang merah: progres 9 petak, foto, perkiraan unt
 public/index.html        tampilan web
 functions/api/petak.js   simpan dan baca data petak
 functions/api/foto.js    simpan dan baca foto serta bukti transfer
+functions/api/info.js    cuaca dan nomor WhatsApp
 README.md
 ```
 
@@ -39,6 +40,19 @@ Langkah ini wajib.
 4. Deploy ulang agar pengaturan berlaku.
 
 Jangan menulis password di file mana pun di GitHub.
+
+### Cuaca dan WhatsApp (opsional)
+
+Tambahkan di **Settings > Variables and Secrets**, lalu deploy ulang:
+
+| Name | Contoh isi | Fungsi |
+| --- | --- | --- |
+| `LOKASI` | `-6.8700,109.0400` | lokasi cuaca; kalau tidak diisi memakai pusat Salatiga |
+| `WA_NOMOR` | `081234567890` | tombol "Tanya pengelola" |
+
+Data cuaca dari [MET Norway](https://docs.api.met.no/doc/TermsOfService). Baca ketentuannya sebelum dipakai.
+
+Jam siang dan malam memakai WIB. Untuk WITA atau WIT, ganti `ZONA` di `public/index.html`.
 
 ## 4. Cara memakai
 
@@ -81,7 +95,7 @@ Ketuk **Catat panen**, isi hasilnya, simpan, lalu unggah bukti transfer di **Riw
 - Perkiraan biaya per kg bibit ada di `public/index.html`, cari `const BIAYA`.
 - Semua angka untung sebelum panen adalah perkiraan.
 - Hindari dua admin menyimpan bersamaan, karena perubahan bisa saling menimpa.
-- Foto dibatasi 12 per petak.
+- Foto dibatasi 40 per petak.
 
 ## Memperbarui web
 

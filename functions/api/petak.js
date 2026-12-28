@@ -10,7 +10,7 @@ export async function onRequestGet({ request, env }) {
     // Riwayat panen hanya untuk investor yang tercatat di musim itu, walau pemilik petak sudah ganti.
     const riwayat = kode ? (o.riwayat || []).filter((r) => r.kode === kode) : [];
     if (kode && o.kode === kode) return { ...o, riwayat };
-    return { tanam: o.tanam, lama: o.lama, progres: o.progres, ...(riwayat.length && { riwayat }) };
+    return { tanam: o.tanam, lama: o.lama, progres: o.progres, aksi: o.aksi, ...(riwayat.length && { riwayat }) };
   }));
 }
 export async function onRequestPost({ request, env }) {
