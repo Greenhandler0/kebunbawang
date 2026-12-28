@@ -526,8 +526,12 @@ function kartuPupuk(o){const l=luasTanam(o);if(!l)return '<div class="card"><b>�
  return `<div class="card"><b>🌾 Kebutuhan pupuk semusim</b><small class="ket">Luas ${angka(l)} m²${+o.luas?'':` (perkiraan dari ${angka(+o.kg)} kg bibit)`} · bibit yang cocok ±${angka(l/M2_PER_KG)} kg</small>`
  +barisPupuk(jumlahPupuk(DOSIS.map(q=>[q[2],l])))+'<details><summary>Rincian per jadwal</summary>'+DOSIS.map(([,nama,d])=>`<small style="display:block;margin-top:8px">${nama}</small>`+barisPupuk(jumlahPupuk([[d,l]]))).join('')+'</details></div>'}
 // total 9 petak: hanya tahap yang belum lewat (petak belum tanam dihitung penuh)
-function belanjaPupuk(){const t=jumlahPupuk(data.flatMap(o=>{const h=o.tanam?hariKe(o):-1;if(o.tanam&&h>=(o.lama||60))return[];return DOSIS.filter(q=>h<0||q[0]>=h).map(q=>[q[2],luasTanam(o)])}).filter(q=>q[1]));
- return '<div class="card"><b>🛒 Pupuk yang perlu dibeli</b><small class="ket">Semua petak, untuk jadwal mulai hari ini. Stok di gudang belum dikurangi.</small>'+(barisPupuk(t)||'<small class="ket">Tidak ada jadwal pupuk tersisa.</small>')+'</div>'}
+function belanjaPupuk(){const dipakai=data.map((o,i)=>{const h=o.tanam?hariKe(o):-1,l=luasTanam(o),tahap=o.tanam&&h>=(o.lama||60)?[]:DOSIS.filter(q=>h<0||q[0]>=h);return{o,i,l,tahap}}).filter(q=>q.l&&q.tahap.length);
+ const t=jumlahPupuk(dipakai.flatMap(q=>q.tahap.map(d=>[d[2],q.l]))),total=a=>angka(a.reduce((n,x)=>n+x,0));
+ let s='<div class="card"><b>🛒 Pupuk yang perlu dibeli</b>';
+ if(!dipakai.length)return s+'<small class="ket">Tidak ada jadwal pupuk tersisa.</small></div>';
+ s+=`<small class="ket">Dihitung dari ${dipakai.length} petak · ${total(dipakai.map(q=>+q.o.kg||0))} kg bibit · ${total(dipakai.map(q=>q.l))} m². Stok di gudang belum dikurangi.</small>`+barisPupuk(t);
+ return s+'<details><summary>Petak yang dihitung</summary>'+dipakai.map(q=>`<div class="r"><span>Petak ${q.i+1}</span><b>${angka(+q.o.kg||0)} kg bibit · ${angka(q.l)} m²</b></div>`).join('')+'</details></div>'}
 function ringkas(){
  const semua=data.map((o,i)=>({o,i,h:hariKe(o),p:prog(o)})),aktif=semua.filter(q=>q.o.tanam).map(q=>({...q,sisa:Math.max(0,(q.o.lama||60)-q.h)})).sort((a,b)=>a.sisa-b.sisa);
  /* tugas hari ini: petak dengan tugas sama digabung jadi satu baris */
