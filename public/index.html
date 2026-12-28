@@ -183,7 +183,7 @@ const hariIni=()=>new Date().toLocaleDateString('en-CA');
 const tglID=t=>t?new Date(t+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'-';
 const hasil=v=>{const jual=v.kg*v.harga,bersih=jual-v.modal-v.biaya;return{jual,kotor:jual-v.modal,bersih,investor:bersih*v.porsi/100}};
 function riwayat(o){const a=o.riwayat||[],adm=DIADMIN&&(ADM||contoh);if(!a.length)return '';const br=(l,v)=>`<div class="r"><span>${l}</span><b>${v}</b></div>`;
- return '<div class="card"><b>📚 Riwayat musim</b>'+a.slice().reverse().map((v,n)=>{const h=hasil(v);return `<details ${n?'':'open'}><summary><b>Panen ${tglID(v.panen)}</b> · ${v.bukti?'✅ ada bukti':'⏳ belum ada bukti'}</summary>${br('Investor',esc(v.pemilik))}${br('Tanggal tanam',tglID(v.tanam))}${br('⚖️ Hasil timbang',v.kg+' kg')}${br('Harga jual per kg',rp(v.harga))}${br('Hasil jual',rp(h.jual))}${br('Investasi',rp(v.modal))}${br('Biaya perawatan',rp(v.biaya))}${br('Untung kotor',rp(h.kotor))}${br('Untung bersih',rp(h.bersih))}${br('Bagian investor ('+v.porsi+'%)',rp(h.investor))}${br('💸 Dibayar ke investor',rp(v.dibayar))}${v.catatan?`<small>📝 ${esc(v.catatan)}</small>`:''}${v.bukti?`<figure><img data-id="${esc(v.bukti)}" alt="Bukti transfer"><figcaption><b>Bukti transfer</b> ${tglID(v.panen)}</figcaption></figure>`:''}${adm?`<label class="up">🧾 ${v.bukti?'Ganti':'Unggah'} bukti transfer<input class="bk" data-r="${esc(v.id)}" type="file" accept="image/*" hidden></label><button class="hr" data-r="${esc(v.id)}">Hapus laporan</button>`:''}</details>`}).join('')+'</div>'}
+ return '<div class="card"><b>📚 Riwayat musim</b>'+a.slice().reverse().map((v,n)=>{const h=hasil(v);return `<details ${n?'':'open'}><summary><b>Panen ${tglID(v.panen)}</b> · ${v.bukti?'✅ ada bukti':'⏳ belum ada bukti'}</summary>${br('Investor',esc(v.pemilik))}${br('Tanggal tanam',tglID(v.tanam))}${br('⚖️ Hasil timbang',v.kg+' kg')}${br('Harga jual per kg',rp(v.harga))}${br('Hasil jual',rp(h.jual))}${br('Investasi',rp(v.modal))}${br('Biaya perawatan',rp(v.biaya))}${br('Untung kotor',rp(h.kotor))}${br('Untung bersih',rp(h.bersih))}${br('Bagian investor ('+v.porsi+'%)',rp(h.investor))}${br('💸 Dibayar ke investor',rp(v.dibayar))}${v.catatan?`<small>📝 ${esc(v.catatan)}</small>`:''}${v.bukti?`<figure><img data-id="${esc(v.bukti)}" alt="Bukti transfer"><figcaption><b>Bukti transfer</b> ${tglID(v.panen)}</figcaption></figure>`:''}<button class="pdf" data-r="${esc(v.id)}">📄 Unduh PDF</button>${adm?`<label class="up">🧾 ${v.bukti?'Ganti':'Unggah'} bukti transfer<input class="bk" data-r="${esc(v.id)}" type="file" accept="image/*" hidden></label><button class="hr" data-r="${esc(v.id)}">Hapus laporan</button>`:''}</details>`}).join('')+'</div>'}
 function formPanen(o){const f=(k,l,t,v)=>`<label>${l}<input id="p_${k}" type="${t}" value="${esc(v)}"></label>`;
  return '<div class="card"><b>🧺 Laporan panen petak '+(sel+1)+'</b>'+f('panen','Tanggal panen','date',hariIni())+f('kg','Hasil timbang (kg)','number','')+f('harga','Harga jual per kg (Rp)','number',o.harga)+f('biaya','Total biaya perawatan (Rp, cek dengan nota)','number',hitung(o).rinci.reduce((a,q)=>a+q[1],0))+f('dibayar','Dibayar ke investor (Rp, kosong = modal + bagian untung)','number','')+f('catatan','Catatan','text','')+'<small>Setelah disimpan, tanggal tanam dikosongkan agar petak siap ditanami lagi.</small><button id="okp">Simpan laporan panen</button></div>'}
 function simpanPetak(i,isi,m){const baru=data.slice();baru[i]={...data[i],...isi};const beres=()=>{data=baru;pesan=m;render();$('p').scrollTop=0};
@@ -201,7 +201,44 @@ async function unggahBukti(file,rid){const i=sel;try{const im=await createImageB
   if(!contoh){const r=await fetch('/api/foto',{method:'POST',headers:auth(),body:url});if(!r.ok)throw 0;id=(await r.json()).id}
   cache[id]=url;const lama=data[i].riwayat.find(v=>v.id===rid).bukti;
   await simpanPetak(i,{riwayat:data[i].riwayat.map(v=>v.id===rid?{...v,bukti:id}:v)},'🧾 Bukti transfer tersimpan.');hapusFile(lama)}catch(_){pesan='Bukti transfer gagal diunggah, coba lagi.';render();$('p').scrollTop=0}}
-function pasangPanen(){if($('okp'))$('okp').onclick=simpanPanen;
+/* ---------- laporan PDF (pustaka dimuat hanya saat diperlukan) ---------- */
+let pustaka;
+const muatPDF=()=>pustaka||(pustaka=new Promise((ok,gagal)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js';e.integrity='sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3';e.crossOrigin='anonymous';e.onload=ok;e.onerror=()=>{e.remove();pustaka=null;gagal()};document.head.appendChild(e)}));
+async function unduhPDF(tombol){const i=sel,v=data[i].riwayat.find(q=>q.id===tombol.dataset.r),h=hasil(v);tombol.disabled=true;tombol.textContent='Menyiapkan PDF…';
+ try{await muatPDF();
+  let bukti=v.bukti&&cache[v.bukti];
+  if(v.bukti&&!bukti){const d=await(await fetch('/api/foto?id='+encodeURIComponent(v.bukti)+'&kode='+encodeURIComponent(KODE),{headers:auth()})).json();bukti=d.data;if(!bukti)throw 0}
+  const d=new jspdf.jsPDF(),bersih=t=>String(t).replace(/\u2212/g,'-').replace(/[^\x20-\xFF]/g,'').trim();
+  const HIJAU=[21,115,71],MERAH=[185,28,28],TUA=[15,74,50],ABU=[105,115,110],HITAM=[30,40,36];
+  const T=(t,x,y,{u=10,w=HITAM,b=false,r=false}={})=>d.setFont('helvetica',b?'bold':'normal').setFontSize(u).setTextColor(...w).text(t,x,y,r?{align:'right'}:undefined);
+  const kotak=(x,y,l,t,c)=>d.setFillColor(...c).roundedRect(x,y,l,t,2,2,'F');
+  const kop=(judul,sub)=>{d.setFillColor(...TUA).rect(0,0,210,36,'F');T(judul,16,17,{u:20,w:[255,255,255],b:true});T(sub,16,26,{w:[205,232,218]});T('KEBUN BAWANG 9 PETAK',194,17,{u:9,w:[255,255,255],b:true,r:true});T('No. LP-'+(i+1)+'-'+v.panen.replace(/-/g,''),194,26,{u:9,w:[205,232,218],r:true})};
+  kop('LAPORAN PANEN','Petak '+(i+1)+'  |  Panen '+tglID(v.panen));
+  // identitas
+  [['Investor',d.setFontSize(11).splitTextToSize(bersih(v.pemilik)||'-',68)[0],16],['Tanggal tanam',tglID(v.tanam),90],['Tanggal panen',tglID(v.panen),145]].forEach(([l,t,x])=>{T(l,x,46,{u:8.5,w:ABU});T(t,x,52,{u:11,b:true})});
+  // ringkasan
+  const keluar=v.modal+v.biaya,rugi=h.bersih<0;
+  [['TOTAL PEMASUKAN',h.jual,HIJAU,[232,245,237]],['TOTAL PENGELUARAN',keluar,MERAH,[253,236,236]],[rugi?'RUGI BERSIH':'UNTUNG BERSIH',h.bersih,rugi?MERAH:HIJAU,rugi?[253,236,236]:[232,245,237]]].forEach(([l,n,w,bg],k)=>{const x=16+k*61;kotak(x,59,56,22,bg);T(l,x+4,66,{u:8,w:ABU,b:true});T(bersih(rp(n)),x+4,75,{u:14,w,b:true})});
+  let y=91;
+  const judulBagian=(t,w)=>{kotak(16,y,178,8,w);T(t,20,y+5.5,{b:true,w:[255,255,255]});y+=8};
+  const baris=(l,n,w=HITAM,b=false)=>{T(l,20,y+6,{b});T(bersih(rp(n)),190,y+6,{w,b,r:true});d.setDrawColor(225,230,227).line(16,y+9,194,y+9);y+=9};
+  judulBagian('PEMASUKAN',HIJAU);
+  baris('Hasil jual ('+v.kg+' kg x '+bersih(rp(v.harga))+')',h.jual,HIJAU);y+=5;
+  judulBagian('PENGELUARAN',MERAH);
+  baris('Investasi',-v.modal,MERAH);baris('Biaya perawatan',-v.biaya,MERAH);baris('Total pengeluaran',-keluar,MERAH,true);y+=5;
+  judulBagian('PEMBAGIAN HASIL',TUA);
+  const warna=n=>n<0?MERAH:HIJAU;
+  baris('Untung kotor (hasil jual - investasi)',h.kotor,warna(h.kotor));baris('Untung bersih (setelah biaya perawatan)',h.bersih,warna(h.bersih),true);
+  baris('Bagian investor ('+v.porsi+'%)',h.investor,warna(h.investor));baris('Bagian pengelola ('+(100-v.porsi)+'%)',h.bersih-h.investor,warna(h.bersih-h.investor));y+=7;
+  kotak(16,y,178,20,TUA);T('DIBAYAR KE INVESTOR',22,y+8.5,{b:true,w:[255,255,255]});T('Bukti transfer: '+(v.bukti?'terlampir di halaman 2':'belum ada'),22,y+15,{u:8.5,w:[205,232,218]});T(bersih(rp(v.dibayar)),188,y+13,{u:18,b:true,w:[255,255,255],r:true});y+=28;
+  if(v.catatan){const c=d.setFont('helvetica','normal').setFontSize(10).splitTextToSize(bersih(v.catatan),178).slice(0,6);T('CATATAN',16,y,{u:8.5,b:true,w:ABU});T(c,16,y+6)}
+  if(bukti){d.addPage();kop('BUKTI TRANSFER','Petak '+(i+1)+'  |  '+(bersih(v.pemilik)||'-').slice(0,40));const g=d.getImageProperties(bukti),k=Math.min(178/g.width,230/g.height),l=g.width*k;d.addImage(bukti,'JPEG',105-l/2,46,l,g.height*k)}
+  const n=d.getNumberOfPages();for(let q=1;q<=n;q++){d.setPage(q);d.setDrawColor(225,230,227).line(16,283,194,283);T('Dicetak '+tglID(hariIni()),16,289,{u:8,w:ABU});T('Halaman '+q+' dari '+n,194,289,{u:8,w:ABU,r:true})}
+  d.save('laporan-petak-'+(i+1)+'-'+v.panen+'.pdf');tombol.textContent='📄 Unduh PDF'
+ }catch(_){tombol.textContent='Gagal membuat PDF, coba lagi'}
+ tombol.disabled=false}
+function pasangPanen(){document.querySelectorAll('.pdf').forEach(b=>b.onclick=()=>unduhPDF(b));
+ if($('okp'))$('okp').onclick=simpanPanen;
  if($('cp'))$('cp').onclick=()=>{lapor=lapor===sel?-1:sel;edit=false;pesan='';render()};
  document.querySelectorAll('.bk').forEach(e=>e.onchange=()=>{if(e.files[0])unggahBukti(e.files[0],e.dataset.r)});
  document.querySelectorAll('.hr').forEach(b=>b.onclick=()=>{if(!b.dataset.y){b.dataset.y=1;b.textContent='Ketuk lagi untuk menghapus';return}const v=data[sel].riwayat.find(q=>q.id===b.dataset.r);
