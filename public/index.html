@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -92,6 +92,9 @@ canvas{grid-column:1;grid-row:1/3;height:100%!important;min-width:0;min-height:0
 #tabs{grid-column:2;grid-row:1;padding:10px 14px 0}#p{grid-column:2;grid-row:2;padding:10px 14px}
 figure{flex-basis:86%}
 }
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.g3 figure{margin:0;border-radius:10px}.g3 figure img{height:auto;aspect-ratio:1;object-fit:cover}
+.g3 figcaption{padding:5px 6px;font-size:11px;overflow-wrap:anywhere}.g3 .ct{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 </style></head><body><main><canvas id="c" role="img" aria-label="Sembilan petak ladang bawang, ketuk untuk melihat detail"></canvas><nav id="tabs"><button>🌾 Detail Petak</button><button>📋 Aktivitas</button><button id="tm"></button></nav><div id="p"></div></main><div id="lb" role="dialog" aria-label="Foto progres"><small id="lbt"></small><img id="lbi" alt="Foto progres ladang"><div><button id="lbp">‹ Sebelumnya</button><button id="lbx">Tutup</button><button id="lbn">Berikutnya ›</button></div></div>
 <script>
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d');
@@ -425,10 +428,11 @@ const cache={};
 const auth=()=>ADM?{Authorization:'Bearer '+ADM}:{};
 function ring(p){return `<svg viewBox="0 0 80 80" style="width:84px;flex:none"><circle cx="40" cy="40" r="33" fill="none" stroke="#e4ebe6" stroke-width="9"/><circle cx="40" cy="40" r="33" fill="none" stroke="#2f9a45" stroke-width="9" stroke-linecap="round" stroke-dasharray="${p*2.073} 208" transform="rotate(-90 40 40)"/><text x="40" y="45" text-anchor="middle" font-size="17" font-weight="800" fill="#17594a">${p}%</text></svg>`}
 function galeri(o){const f=o.foto||[],boleh=DIADMIN&&ADM;
- const nomor=q=>+String(q.h||'').slice(1)||0,musim=[...new Set(f.map(q=>q.musim||''))].sort((a,b)=>(b||'9').localeCompare(a||'9'));
- const kartu=q=>`<figure><img data-id="${esc(q.id)}" alt="Foto progres ${esc(q.cat)}"><figcaption><b>${esc(q.h)}</b> ${esc(q.tgl)}<br>${esc(q.cat)}${boleh?`<button class="hp" data-h="${esc(q.id)}">Hapus</button>`:''}</figcaption></figure>`;
- const deret=musim.map(m=>`<small style="display:block;margin-top:8px">${m?'Musim tanam '+tglID(m):'Musim ini'}</small><div class="gal">${f.filter(q=>(q.musim||'')===m).sort((a,b)=>nomor(a)-nomor(b)).map(kartu).join('')}</div>`).join('');
- let s=`<div class="card"><b>📸 Dari bibit sampai panen</b>${f.length?` <span class="pill">${f.length}</span><br><small>${f.length>1?'Geser untuk melihat lainnya, ketuk':'Ketuk'} foto untuk memperbesar 🔍</small>`:''}${/foto/i.test(pesan)?`<br><span class="pill">${pesan}</span>`:''}${f.length?deret:`<div class="kosong"><i>🌱</i><b>Belum ada foto, nih</b><small>${boleh?'Yuk, abadikan petak ini. Foto pertama akan tampil di sini.':'Tenang, foto pertama dari kebun akan tampil di sini.'}</small></div>`}`;
+ const kartu=q=>`<figure><img data-id="${esc(q.id)}" alt="Foto progres ${esc(q.cat)}"><figcaption><b>${esc(q.h)}</b> ${esc(q.tgl)}<br><span class="ct">${esc(q.cat)}</span>${boleh?`<button class="hp" data-h="${esc(q.id)}">Hapus</button>`:''}</figcaption></figure>`;
+ // terbaru di kiri atas; 9 foto pertama dalam grid 3x3, sisanya dilipat
+ const baru=f.slice().reverse(),grid=a=>`<div class="g3">${a.map(kartu).join('')}</div>`;
+ const deret=grid(baru.slice(0,9))+(baru.length>9?`<details><summary>Foto sebelumnya (${baru.length-9})</summary>${grid(baru.slice(9))}</details>`:'');
+ let s=`<div class="card"><b>📸 Dari bibit sampai panen</b>${f.length?` <span class="pill">${f.length}</span><br><small>Terbaru di kiri atas, ketuk foto untuk memperbesar 🔍</small>`:''}${/foto/i.test(pesan)?`<br><span class="pill">${pesan}</span>`:''}${f.length?deret:`<div class="kosong"><i>🌱</i><b>Belum ada foto, nih</b><small>${boleh?'Yuk, abadikan petak ini. Foto pertama akan tampil di sini.':'Tenang, foto pertama dari kebun akan tampil di sini.'}</small></div>`}`;
  if(boleh)s+='<input id="cat" placeholder="Ceritakan fotonya, mis. daun mulai lebat 🌿" maxlength="80"><label class="up">📷 Tambah foto<input id="file" type="file" accept="image/*" hidden></label>';
  return s+'</div>'}
 function detail(o){const p=prog(o),h=hariKe(o),lama=o.lama||60,k=tahap(o),sisa=Math.max(0,lama-h);
