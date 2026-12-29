@@ -128,11 +128,36 @@ function petani(a,b,k,t){const w=Math.sin(t*6),h=Math.sin(t*5);
   if(k==0){L([[a+4,b-20+h*3],[a+17,b-6+h*4]],'#8b5a32',2);L([[a+14,b-8+h*4],[a+20,b-4+h*4]],'#66757f',3)}
  else if(k==2||k==3){P([[tx-2,ty-3],[tx+6,ty-1],[tx+5,ty+5],[tx-3,ty+3]],'#2fa6b8');for(let i=0;i<5;i++){const q=(t*1.8+i/5)%1;E(tx+7+q*7,ty+q*q*14,1,1.7,'#3bbcf0')}}
  else{E(tx+2,ty+3,5,4,k==4?'#c98b3f':'#c9a267');E(tx+2,ty,2.5,2.5,'#a3306f')}}
+/* ---------- ragam kerja petani ---------- */
+const KERJA={cangkul:'⛏️ Mencangkul',tanam:'🌱 Menanam',gulma:'🌿 Cabut gulma',pupuk:'🌾 Memupuk',siram:'💧 Menyiram',obat:'🧴 Mengobati',perbaiki:'🔨 Memperbaiki',air:'🚰 Saluran air',panen:'🧺 Memanen'};
+// pilihan kerja mengikuti tahap tanaman, hujan, dan laporan hama; ganti tiap 9 detik
+function jenisKerja(o,k,n){let d=[['cangkul','perbaiki'],['tanam','siram','perbaiki','cangkul'],['siram','gulma','pupuk','obat','perbaiki','cangkul'],['siram','gulma','obat','perbaiki','pupuk'],['panen','gulma','perbaiki']][k]||['cangkul'];
+ if(basah())d=d.filter(j=>!['siram','pupuk','obat'].includes(j)).concat('air');
+ if(o&&o.hama&&!basah())d=d.flatMap(j=>j==='obat'?[]:['obat',j]);
+ return d[(Math.floor(Date.now()/9000)+n*2)%d.length]}
+function aksiKerja(a,b,j,t){const h=Math.sin(t*5),q=(t*1.6)%1,tg=(x1,y1)=>L([[a+2,b-17],[x1,y1]],'#d59a6c',2.5);
+ E(a,b,7,3,'#0003');const jongkok=j==='gulma'||j==='tanam'?5:0;
+ L([[a-2,b-8+jongkok/2],[a-4,b]],'#2e4a7d',3);L([[a+2,b-8+jongkok/2],[a+4,b]],'#3d619e',3);
+ x.save();x.translate(0,jongkok);
+ P([[a-5,b-19],[a+4,b-19],[a+5,b-7],[a-5,b-7]],'#f08a35');E(a,b-23,4.5,4.5,'#d59a6c');P([[a-9,b-24],[a,b-33],[a+9,b-24]],'#e8bd55');
+ if(j==='gulma'){const y=b-9+h*3;tg(a+11,y);L([[a+11,y],[a+9,y-6]],'#5fae3a',1.5);L([[a+11,y],[a+14,y-5]],'#5fae3a',1.5)}
+ else if(j==='tanam'){tg(a+11,b-7+h*2);E(a+11,b-5+h*2,2.5,3,'#a3306f')}
+ else if(j==='pupuk'){tg(a+10,b-15+h*3);E(a-6,b-11,4,5,'#e8e4d8');for(let i=0;i<6;i++){const u=(q+i/6)%1;E(a+11+u*11,b-15+u*u*12,1,1,'#fff')}}
+ else if(j==='siram'){tg(a+10,b-13+h);P([[a+8,b-16],[a+16,b-14],[a+15,b-8],[a+7,b-10]],'#2fa6b8');for(let i=0;i<5;i++){const u=(q+i/5)%1;E(a+17+u*7,b-13+u*u*14,1,1.7,'#3bbcf0')}}
+ else if(j==='obat'){P([[a-10,b-19],[a-4,b-19],[a-4,b-8],[a-10,b-8]],'#d93636');tg(a+10,b-14+h);L([[a+10,b-14+h],[a+18,b-12+h*3]],'#555',1.5);for(let i=0;i<7;i++){const u=(q+i/7)%1;E(a+19+u*10,b-12+h*3+(i%3-1)*u*7,1.3,1.3,`rgba(255,255,255,${1-u})`)}}
+ else if(j==='perbaiki'){L([[a+13,b],[a+13,b-11]],'#8b5a32',3);const y=b-18+Math.abs(h)*5;tg(a+9,y);L([[a+9,y],[a+13,y-2]],'#8b5a32',1.5);L([[a+12,y-4],[a+14,y]],'#66757f',3)}
+ else{const u=h*4;tg(a+10,b-13+u/2);L([[a+4,b-20+u],[a+17,b-6+u]],'#8b5a32',2);L([[a+14,b-8+u],[a+20,b-4+u]],'#66757f',3);if(j==='air')E(a+19,b,6,2,'#3bbcf0')}
+ x.restore()}
+function labelKerja(a,b,j){const s=KERJA[j];x.font='700 8px system-ui';const w=x.measureText(s).width+10;x.fillStyle='#0f2a22cc';x.fillRect(a-w/2,b+4,w,12);S(s,a,b+13,8,'#fff')}
 /* ---------- kegiatan petani (diatur admin) ---------- */
 const AKSI={'':'⛏️ Kerja',ngopi:'☕ Ngopi',makan:'🍚 Makan',tidur:'😴 Tidur',santai:'🎵 Santai',baca:'📖 Baca buku',belajar:'✏️ Belajar',ibadah:'🕌 Ibadah',pulang:'🏠 Pulang'};
-// jadwal harian [mulai dari jam, kegiatan]. Waktu ibadah hanya perkiraan, ubah di sini.
-const JADWAL=[['05:30','ngopi'],['06:30',''],['10:00','santai'],['10:20',''],['11:45','ibadah'],['12:15','makan'],['13:00','tidur'],['13:30',''],['15:00','ibadah'],['15:20','baca'],['15:50','belajar'],['16:40',''],['17:45','ibadah']];
-function jadwalKini(){if(UJI&&UJI.aksi!=null)return UJI.aksi;const jam=new Date().toLocaleTimeString('en-GB',{timeZone:ZONA,hourCycle:'h23'}).slice(0,5);return(JADWAL.filter(q=>q[0]<=jam).pop()||['','pulang'])[1]}
+// giliran kegiatan [kegiatan, lama dalam detik], berputar terus. '' = kerja (paling lama).
+const GILIRAN=[['',45],['ngopi',10],['',45],['santai',10],['',45],['makan',18],['',45],['baca',10],['',45],['ibadah',14],['',45],['belajar',10],['',45],['tidur',10]];
+const PUTARAN=GILIRAN.reduce((n,q)=>n+q[1],0);
+function jadwalKini(){if(UJI&&UJI.aksi!=null)return UJI.aksi;
+ const jam=new Date().toLocaleTimeString('en-GB',{timeZone:ZONA,hourCycle:'h23'}).slice(0,5);if(jam<'05:30'||jam>='18:00')return 'pulang';
+ let d=Date.now()/1000%PUTARAN;for(const[aksi,lama]of GILIRAN){if(d<lama)return aksi;d-=lama}return ''}
+const LABEL=[];
 const PTN=[],ANTRE=[];let acakPetak=4,gantiPetak=0;
 function istirahat(a,b,aksi,t){E(a,b+1,10,3,'#0003');
  if(aksi==='ibadah'){const g=(t*.35)%3|0;x.save();x.translate(a,b);x.scale(.65,.65);P([[-9,2],[2,7],[10,1],[-1,-4]],'#2f8f6a');
@@ -155,7 +180,7 @@ function petaniLadang(n,a,b,k,t,aksi){
  const[ta,tb]=aksi==='pulang'?[rumahX,108]:kerja?[a-12+Math.sin(t*.8+n*1.7)*18,b+12+Math.cos(t*.6+n)*4]:[a-8,b+12];
  const p=PTN[n]||(PTN[n]={a:ta,b:tb,t}),dt=Math.min(t-p.t,.1),da=ta-p.a,db=tb-p.b,j=Math.hypot(da,db);p.t=t;
  p.tampak=j>3||aksi!=='pulang';const v=Math.min(j,dt*70);if(j){p.a+=da/j*v;p.b+=db/j*v}
- const lukis=()=>{if(DIANTAR[n]&&aksi==='makan')rantang(p.a-9,p.b);if(j>3)petani(p.a,p.b,-1,t+n);else if(kerja)petani(p.a,p.b,k,t+n);else if(aksi!=='pulang')istirahat(p.a,p.b,aksi==='makan'&&!DIANTAR[n]?'tunggu':aksi,t+n)};
+ const lukis=()=>{if(DIANTAR[n]&&aksi==='makan')rantang(p.a-9,p.b);if(j>3)petani(p.a,p.b,-1,t+n);else if(kerja){const o=data[n?acakPetak:sel];if(k<0||!o)petani(p.a,p.b,k,t+n);else{const jk=k===4&&prog(o)<100?3:k,jn=jenisKerja(o,jk,n);if(jn==='panen')petani(p.a,p.b,4,t+n);else aksiKerja(p.a,p.b,jn,t+n);LABEL.push([p.a,p.b,jn])}}else if(aksi!=='pulang')istirahat(p.a,p.b,aksi==='makan'&&!DIANTAR[n]?'tunggu':aksi,t+n)};
  aksi==='ibadah'?ANTRE.push(lukis):lukis()}
 /* ---------- waktu, cuaca, ucapan, perayaan ---------- */
 const ZONA='Asia/Jakarta'; // WIT: Asia/Jayapura, WITA: Asia/Makassar
@@ -405,6 +430,7 @@ function gambar(ms){const t=ms/1000,d=devicePixelRatio||1,w=c.clientWidth,h=c.cl
   if(malam()){suasanaMalam(t);
    if(!basah())kunang(t)}
   for(let n=0;n<9;n++){const[a,b]=pos(n);E(a,b-27,8,8,n==sel?'#ffd13f':'#ffffffd0');S(n+1,a,b-24,9)}
+  LABEL.splice(0).forEach(q=>labelKerja(...q)); // label di atas angka petak
   papanInfo();papanJadwal();gambarBalon();const[a,b]=pos(sel),y=b-50+Math.sin(t*4)*3;P([[a-6,y],[a+6,y],[a,y+9]],'#d6336c');
  requestAnimationFrame(gambar)}
 requestAnimationFrame(gambar);
@@ -565,7 +591,7 @@ const HAMA={ulat:['Hama ulat bawang','Daun berbercak putih transparan atau berlu
  trotol:['Penyakit trotol (bercak ungu)','Bercak keunguan pada daun.','Buang daun sakit dan semprot fungisida sesuai label.'],
  trips:['Hama trips','Daun bercak keperakan dan mengeriting.','Periksa pucuk daun, kendalikan sesuai anjuran penyuluh.']};
 function kegiatanKebun(o,h){const a=malam()?'pulang':jadwalKini(),lama=o.lama||60;
- if(AKSI[a])return a==='pulang'?'🏠 Pak tani sudah pulang. Kebunmu dicek lagi besok.':`${AKSI[a]}: pak tani sedang jeda sebentar.`;
+ if(a==='pulang')return '🏠 Pak tani sudah pulang. Kebunmu dicek lagi besok.';
  const tugas=[];if(PUPUK_HST.includes(h))tugas.push('jadwal pupuk');if(h>0&&h%2===0&&h<=lama-7&&!basah())tugas.push('jadwal semprot');
  tugas.push(basah()?'cek saluran air':h>=lama-7?'kurangi siram menjelang panen':'siram dan siangi');
  return '👨‍🌾 Kebunmu sedang dikerjakan: '+tugas.join(', ')+'.'}
@@ -576,7 +602,14 @@ function kabarKebun(o){const h=hariKe(o),lama=o.lama||60,adm=DIADMIN&&ADM;if(o.p
  s+=info_('',kegiatanKebun(o,h),h>=lama?'Sudah waktunya panen 🎉':h<15?'Tanaman sedang tumbuh akar dan tunas.':h<35?'Daun sedang tumbuh, masa penting untuk pupuk.':'Umbi sedang membesar.');
  if(h<lama){const lembap=+info.lembap||0;
   if(basah()||lembap>=85)s+=info_('awas','🌧️ Cuaca basah: waspada Fusarium (moler)','Hujan dan udara lembap bisa memicu moler, trotol, dan busuk umbi. Pastikan air tidak menggenang dan cek daun yang menguning atau meliuk.');
-  else if(info.cuaca||UJI)s+=info_('awas','☀️ Tidak hujan: waspada ulat dan trips','Ulat bawang biasanya lebih banyak saat kering. Cek daun untuk kelompok telur dan bercak putih. Fusarium tetap bisa muncul.')}
+  else if(info.cuaca||UJI)s+=info_('awas','☀️ Tidak hujan: waspada ulat dan trips','Ulat bawang biasanya lebih banyak saat kering. Cek daun untuk kelompok telur dan bercak putih. Fusarium tetap bisa muncul.');
+  // peringatan tambahan: boleh tampil bersamaan
+  const {suhu,angin,mm}=info,w=(judul,isi)=>s+=info_('awas',judul,isi);
+  if(+mm>=5)w('⛈️ Hujan deras','Tunda pupuk dan semprot agar tidak hanyut. Buka saluran air.');
+  if(+angin>=15)w('💨 Angin kencang','Tunda semprot karena obat mudah terbawa angin.');
+  if(suhu!=null&&+suhu>=32)w('🥵 Panas terik','Cek kelembapan tanah. Siram pagi atau sore, hindari tengah hari.');
+  if(suhu!=null&&+suhu<=19&&lembap>=85)w('🌫️ Dingin dan lembap','Waspada embun bulu. Cek lapisan keputihan atau keunguan pada daun.');
+  if(h>=lama-7&&basah())w('🧅 Hujan menjelang panen','Umbi mudah busuk. Kuras air, panen saat cuaca cerah, lalu jemur sampai kering.')}
  if(adm)s+='<small style="display:block;margin-top:8px">Laporkan hasil cek kebun:</small><div class="lapor">'+[['','✅ Aman'],['ulat','🐛 Ulat'],['fusarium','🍂 Fusarium'],['trotol','🟣 Trotol'],['trips','🦟 Trips']].map(([k,l])=>`<button data-hama="${k}" class="${(o.hama||'')===k?'on':''}">${l}</button>`).join('')+'</div>';
  return s+'</div>'}
 function ringkas(){
