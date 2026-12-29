@@ -1,6 +1,9 @@
 ﻿<!doctype html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#17594a">
 <title>Kebun Bawang Isometrik: Investor</title>
 <meta name="claude:search" content="Kebun bawang merah isometrik beranimasi untuk HP, dan ringkasan investasi dan perkiraan hasil panen per investor.">
 <style>
@@ -95,7 +98,9 @@ const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d');
 // Semua pengisian data hanya ada di alamat /admin. Server tetap meminta password.
 const DIADMIN=/^\/admin(\.html)?\/?$/i.test(location.pathname); // tombol admin hanya di /admin, sesudah login
 let ADM='';if(DIADMIN)try{ADM=sessionStorage.getItem('adm')||''}catch(_){}
-const KODE=new URLSearchParams(location.search).get('kode')||'';
+let KODE=new URLSearchParams(location.search).get('kode')||'';
+// simpan kode investor supaya tetap terbaca saat dibuka dari ikon aplikasi
+try{if(KODE)localStorage.setItem('kode',KODE);else KODE=localStorage.getItem('kode')||''}catch(e){}
 let data=[],sel=0,contoh=false,edit=false,pesan='';
 const rp=v=>(v<0?'−':'')+'Rp'+Math.round(Math.abs(v)).toLocaleString('id-ID');
 const esc=s=>String(s??'').replace(/[&<>"]/g,m=>'&#'+m.charCodeAt(0)+';');
