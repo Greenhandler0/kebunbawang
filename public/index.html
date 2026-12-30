@@ -588,35 +588,15 @@ function belanjaPupuk(){const semua=data.map((o,i)=>({o,i,l:luasTanam(o)})),isi=
  let s='<div class="card"><b>🛒 Pupuk semusim, seluruh petak</b>';
  if(!isi.length)return s+'<small class="ket">Belum ada petak yang diisi bibit atau luasnya.</small></div>';
  s+=`<small class="ket">Total ${total(isi.map(q=>+q.o.kg||0))} kg bibit · ${total(isi.map(q=>q.l))} m² dari ${isi.length} petak. Pupuk yang sudah dipakai atau ada di gudang belum dikurangi.</small>`+barisPupuk(jumlahPupuk(DOSIS.map(q=>[q[2],isi.reduce((n,x)=>n+x.l,0)])));
- return s+'<details><summary>Rincian tiap petak</summary>'+semua.map(q=>`<div class="r"><span>Petak ${q.i+1}</span><b>${q.l?`${angka(+q.o.kg||0)} kg bibit · ${angka(q.l)} m²`:'bibit belum diisi'}</b></div>`).join('')+'</details></div>'}
-/* ---------- kabar kebun: kegiatan, risiko cuaca, serangan hama/penyakit ---------- */
-// kunci: [nama, gejala, tindakan]. Serangan hanya tampil bila admin melaporkannya.
-const HAMA={ulat:['Hama ulat bawang','Daun berbercak putih transparan atau berlubang.','Kumpulkan telur dan ulat, buang daun yang terserang. Bila terus meluas, semprot insektisida sesuai label.'],
- fusarium:['Penyakit moler (Fusarium)','Daun menguning, meliuk, lalu layu. Umbi bisa busuk.','Cabut dan musnahkan tanaman sakit, perbaiki saluran air.'],
- trotol:['Penyakit trotol (bercak ungu)','Bercak keunguan pada daun.','Buang daun sakit dan semprot fungisida sesuai label.'],
- trips:['Hama trips','Daun bercak keperakan dan mengeriting.','Periksa pucuk daun, kendalikan sesuai anjuran penyuluh.']};
-function kegiatanKebun(o,h){const a=malam()?'pulang':jadwalKini(),lama=o.lama||60;
- if(a==='pulang')return '🏠 Pak tani sudah pulang. Kebunmu dicek lagi besok.';
- const tugas=[];if(PUPUK_HST.includes(h))tugas.push('jadwal pupuk');if(h>0&&h%2===0&&h<=lama-7&&!basah())tugas.push('jadwal semprot');
- tugas.push(basah()?'cek saluran air':h>=lama-7?'kurangi siram menjelang panen':'siram dan siangi');
- return '👨‍🌾 Kebunmu sedang dikerjakan: '+tugas.join(', ')+'.'}
-function kabarKebun(o){const h=hariKe(o),lama=o.lama||60,adm=DIADMIN&&ADM;if(o.pemilik===undefined||h<0)return '';
- const info_=(w,judul,isi)=>`<div class="kabar ${w}"><b>${judul}</b><small>${isi}</small></div>`;
- let s='<div class="card"><b>🔔 Kabar kebunmu</b>',m=HAMA[o.hama];
- if(m)s+=info_('bahaya',`🚨 Sedang diserang: ${m[0]}`,`Dilaporkan ${esc(o.hamaTgl||'')}. ${m[1]} ${m[2]}`);
- s+=info_('',kegiatanKebun(o,h),h>=lama?'Sudah waktunya panen 🎉':h<15?'Tanaman sedang tumbuh akar dan tunas.':h<35?'Daun sedang tumbuh, masa penting untuk pupuk.':'Umbi sedang membesar.');
- if(h<lama){const lembap=+info.lembap||0;
-  if(basah()||lembap>=85)s+=info_('awas','🌧️ Cuaca basah: waspada Fusarium (moler)','Hujan dan udara lembap bisa memicu moler, trotol, dan busuk umbi. Pastikan air tidak menggenang dan cek daun yang menguning atau meliuk.');
-  else if(info.cuaca||UJI)s+=info_('awas','☀️ Tidak hujan: waspada ulat dan trips','Ulat bawang biasanya lebih banyak saat kering. Cek daun untuk kelompok telur dan bercak putih. Fusarium tetap bisa muncul.');
-  // peringatan tambahan: boleh tampil bersamaan
-  const {suhu,angin,mm}=info,w=(judul,isi)=>s+=info_('awas',judul,isi);
-  if(+mm>=5)w('⛈️ Hujan deras','Tunda pupuk dan semprot agar tidak hanyut. Buka saluran air.');
-  if(+angin>=15)w('💨 Angin kencang','Tunda semprot karena obat mudah terbawa angin.');
-  if(suhu!=null&&+suhu>=32)w('🥵 Panas terik','Cek kelembapan tanah. Siram pagi atau sore, hindari tengah hari.');
-  if(suhu!=null&&+suhu<=19&&lembap>=85)w('🌫️ Dingin dan lembap','Waspada embun bulu. Cek lapisan keputihan atau keunguan pada daun.');
-  if(h>=lama-7&&basah())w('🧅 Hujan menjelang panen','Umbi mudah busuk. Kuras air, panen saat cuaca cerah, lalu jemur sampai kering.')}
- if(adm)s+='<small style="display:block;margin-top:8px">Laporkan hasil cek kebun:</small><div class="lapor">'+[['','✅ Aman'],['ulat','🐛 Ulat'],['fusarium','🍂 Fusarium'],['trotol','🟣 Trotol'],['trips','🦟 Trips']].map(([k,l])=>`<button data-hama="${k}" class="${(o.hama||'')===k?'on':''}">${l}</button>`).join('')+'</div>';
- return s+'</div>'}
+ const luasSemua=isi.reduce((n,x)=>n+x.l,0);
+ return s+'<details><summary>Rincian tiap petak</summary>'+semua.map(q=>`<div class="r"><span>Petak ${q.i+1}</span><b>${q.l?`${angka(+q.o.kg||0)} kg bibit · ${angka(q.l)} m²`:'bibit belum diisi'}</b></div>`).join('')+'</details>'
+ +`<details><summary>Rumus: jadwal setelah dolomit</summary><small class="ket">kebutuhan = takaran per 100 m² × luas ÷ 100. Luas seluruh petak: ${angka(luasSemua)} m².</small>`+rumusPupuk(luasSemua)+'</details>'
+ +isi.map(q=>`<details><summary>Rumus Petak ${q.i+1} (${angka(q.l)} m²)</summary>${rumusPupuk(q.l)}</details>`).join('')+'</div>'}
+const rumusPupuk=l=>DOSIS.map(([,nama,d])=>`<small style="display:block;margin-top:10px"><b>${nama}</b></small>`+Object.entries(d).map(([n,v])=>`<div class="r"><span>${n}<br><small>${angka(v)} kg × ${angka(l)} ÷ 100</small></span><b>${angka(v*l/100)} kg</b></div>`).join('')).join('');
+/* ---------- nutrisi hidroponik (hanya admin): gram, [vegetatif, umbi, semua fase] ---------- */
+const HIDRO=[['Calnit',650,550,600],['Fe EDDHA',20,20,20],['Mags',300,300,300],['MKP',120,120,120],['Vitaflex',20,20,20],['JavaGreen',25,25,25],['SOP',330,300,315]];
+function kartuHidro(){return '<div class="card"><b>💧 Nutrisi hidroponik</b><small class="ket">Larutkan Calnit dan Fe EDDHA terpisah dari MKP, Mags, dan SOP agar tidak mengendap.</small>'
+ +['Vegetatif','Umbi','Semua fase'].map((f,i)=>`<details><summary>Rincian ${f}</summary>${HIDRO.map(q=>`<div class="r"><span>${q[0]}</span><b>${q[i+1]} g</b></div>`).join('')}</details>`).join('')+'</div>'}
 function ringkas(){
  const semua=data.map((o,i)=>({o,i,h:hariKe(o),p:prog(o)})),aktif=semua.filter(q=>q.o.tanam).map(q=>({...q,sisa:Math.max(0,(q.o.lama||60)-q.h)})).sort((a,b)=>a.sisa-b.sisa);
  /* tugas hari ini: petak dengan tugas sama digabung jadi satu baris */
@@ -625,7 +605,7 @@ function ringkas(){
  const tugas=(t,a)=>a.length?`<div class="r"><span>${t}</span><b>Petak ${a.sort((x,y)=>x-y).join(', ')}</b></div>`:'';
  let s='<div class="card"><b>✅ Hari ini</b>'+(tugas('🎉 Siap dipanen',panen)+tugas('🌾 Beri pupuk',pupuk)+tugas('🧴 Semprot',semprot)||'<small class="ket">Tidak ada jadwal khusus. Cukup pantau tanaman.</small>')+'</div>';
  s+=aktif.length?`<div class="card daftar"><b>🗓️ Kapan panen?</b><small class="ket">${aktif.length}/9 petak ditanami · HST = hari setelah tanam</small>`+aktif.map(q=>`<button class="brs baris" data-n="${q.i}" title="${TAHAP[tahap(q.o)]}" aria-label="Petak ${q.i+1}, ${TAHAP[tahap(q.o)]}, ${q.h<0?'belum ditanam':q.h+' hari setelah tanam'}, ${q.sisa?q.sisa+' hari lagi':'siap panen'}"><span>${['🟤','🌱','🌿','🧅','🎉'][tahap(q.o)]}</span><b>Petak ${q.i+1}</b><span class="hst">${q.h<0?'belum tanam':q.h+' HST'}</span><span class="bar"><span style="width:${q.p}%"></span></span><b>${q.sisa?q.sisa+' hari':'Panen'}</b></button>`).join('')+'</div>':'<div class="card">Belum ada petak yang ditanami.</div>';
- if(DIADMIN&&ADM)s+=belanjaPupuk();
+ if(DIADMIN&&ADM)s+=belanjaPupuk()+kartuHidro();
  s+=uangMusim(aktif.filter(q=>q.o.pemilik));
  const kabar=semua.flatMap(q=>(q.o.foto||[]).map(f=>({f,i:q.i}))).slice(-3).reverse();
  if(kabar.length)s+='<div class="card"><b>📸 Foto terbaru</b>'+kabar.map(q=>`<div class="r"><span>Petak ${q.i+1}: ${esc(q.f.cat||'Foto progres')}</span><b>${esc(q.f.tgl)}</b></div>`).join('')+'</div>';
