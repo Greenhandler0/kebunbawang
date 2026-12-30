@@ -100,6 +100,8 @@ figure{flex-basis:86%}
 .lapor{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.lapor button{width:auto;margin:0;padding:7px 10px;font-size:12.5px;border-radius:99px;border:1px solid var(--ln);background:var(--sf);color:inherit}.lapor button.on{background:#17594a;color:#fff}
 .hal{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory}.hal>.g3{flex:0 0 100%;scroll-snap-align:start}
 #lb{touch-action:pinch-zoom}
+.tbl{width:100%;border-collapse:collapse;margin:6px 0;font-size:12.5px}.tbl th,.tbl td{padding:5px 4px;border-bottom:1px solid var(--ln);text-align:right}.tbl th:first-child,.tbl td:first-child{text-align:left}
+.pilih{width:100%;margin:8px 0 2px;padding:7px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);color:inherit;font:inherit}
 </style></head><body><main><canvas id="c" role="img" aria-label="Sembilan petak ladang bawang, ketuk untuk melihat detail"></canvas><nav id="tabs"><button>🌾 Detail Petak</button><button>📋 Aktivitas</button><button id="tm"></button></nav><div id="p"></div></main><div id="lb" role="dialog" aria-label="Foto progres"><small id="lbt"></small><img id="lbi" alt="Foto progres ladang"><div><button id="lbp">‹ Sebelumnya</button><button id="lbx">Tutup</button><button id="lbn">Berikutnya ›</button></div></div>
 <script>
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d');
@@ -590,9 +592,11 @@ function belanjaPupuk(){const semua=data.map((o,i)=>({o,i,l:luasTanam(o)})),isi=
  s+=`<small class="ket">Total ${total(isi.map(q=>+q.o.kg||0))} kg bibit · ${total(isi.map(q=>q.l))} m² dari ${isi.length} petak. Pupuk yang sudah dipakai atau ada di gudang belum dikurangi.</small>`+barisPupuk(jumlahPupuk(DOSIS.map(q=>[q[2],isi.reduce((n,x)=>n+x.l,0)])));
  const luasSemua=isi.reduce((n,x)=>n+x.l,0);
  return s+'<details><summary>Rincian tiap petak</summary>'+semua.map(q=>`<div class="r"><span>Petak ${q.i+1}</span><b>${q.l?`${angka(+q.o.kg||0)} kg bibit · ${angka(q.l)} m²`:'bibit belum diisi'}</b></div>`).join('')+'</details>'
- +`<details><summary>Rumus: jadwal setelah dolomit</summary><small class="ket">kebutuhan = takaran per 100 m² × luas ÷ 100. Luas seluruh petak: ${angka(luasSemua)} m².</small>`+rumusPupuk(luasSemua)+'</details>'
- +isi.map(q=>`<details><summary>Rumus Petak ${q.i+1} (${angka(q.l)} m²)</summary>${rumusPupuk(q.l)}</details>`).join('')+'</div>'}
-const rumusPupuk=l=>DOSIS.map(([,nama,d])=>`<small style="display:block;margin-top:10px"><b>${nama}</b></small>`+Object.entries(d).map(([n,v])=>`<div class="r"><span>${n}<br><small>${angka(v)} kg × ${angka(l)} ÷ 100</small></span><b>${angka(v*l/100)} kg</b></div>`).join('')).join('');
+ +`<details><summary>Rumus pupuk (setelah dolomit)</summary><select class="pilih" onchange="document.getElementById('rumus').innerHTML=tabelRumus(+this.value)"><option value="${luasSemua}">Semua petak</option>${isi.map(q=>`<option value="${q.l}">Petak ${q.i+1}</option>`).join('')}</select><div id="rumus">${tabelRumus(luasSemua)}</div></details></div>`}
+// satu tabel ringkas: baris jadwal, kolom pupuk (kg)
+function tabelRumus(l){const pupuk=['NPK 16-16-16','ZA','KCl','Ultradap'],judul=['NPK','ZA','KCl','Ultra'],sel_=v=>v?angka(v*l/100):'–';
+ return `<small class="ket">Luas ${angka(l)} m² · kg = takaran per 100 m² × luas ÷ 100</small><table class="tbl"><tr><th>Jadwal</th>${judul.map(n=>`<th>${n}</th>`).join('')}</tr>`
+ +DOSIS.map(([,nama,d])=>`<tr><td>${nama}</td>${pupuk.map(n=>`<td>${sel_(d[n])}</td>`).join('')}</tr>`).join('')+'</table>'}
 /* ---------- kabar kebun: kegiatan, risiko cuaca, serangan hama/penyakit ---------- */
 // kunci: [nama, gejala, tindakan]. Serangan hanya tampil bila admin melaporkannya.
 const HAMA={ulat:['Hama ulat bawang','Daun berbercak putih transparan atau berlubang.','Kumpulkan telur dan ulat, buang daun yang terserang. Bila terus meluas, semprot insektisida sesuai label.'],
@@ -623,8 +627,8 @@ function kabarKebun(o){const h=hariKe(o),lama=o.lama||60,adm=DIADMIN&&ADM;if(o.p
  return s+'</div>'}
 /* ---------- nutrisi hidroponik (hanya admin): gram, [vegetatif, umbi, semua fase] ---------- */
 const HIDRO=[['Calnit',650,550,600],['Fe EDDHA',20,20,20],['Mags',300,300,300],['MKP',120,120,120],['Vitaflex',20,20,20],['JavaGreen',25,25,25],['SOP',330,300,315]];
-function kartuHidro(){return '<div class="card"><b>💧 Nutrisi hidroponik</b><small class="ket">Larutkan Calnit dan Fe EDDHA terpisah dari MKP, Mags, dan SOP agar tidak mengendap.</small>'
- +['Vegetatif','Umbi','Semua fase'].map((f,i)=>`<details><summary>Rincian ${f}</summary>${HIDRO.map(q=>`<div class="r"><span>${q[0]}</span><b>${q[i+1]} g</b></div>`).join('')}</details>`).join('')+'</div>'}
+function kartuHidro(){return '<div class="card"><details><summary><b>💧 Nutrisi hidroponik</b></summary><table class="tbl"><tr><th>Bahan (g)</th><th>Vegetatif</th><th>Umbi</th><th>Semua</th></tr>'
+ +HIDRO.map(q=>`<tr>${q.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')+'</table><small class="ket">Larutkan Calnit dan Fe EDDHA terpisah dari MKP, Mags, dan SOP agar tidak mengendap.</small></details></div>'}
 function ringkas(){
  const semua=data.map((o,i)=>({o,i,h:hariKe(o),p:prog(o)})),aktif=semua.filter(q=>q.o.tanam).map(q=>({...q,sisa:Math.max(0,(q.o.lama||60)-q.h)})).sort((a,b)=>a.sisa-b.sisa);
  /* tugas hari ini: petak dengan tugas sama digabung jadi satu baris */
