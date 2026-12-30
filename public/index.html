@@ -593,6 +593,34 @@ function belanjaPupuk(){const semua=data.map((o,i)=>({o,i,l:luasTanam(o)})),isi=
  +`<details><summary>Rumus: jadwal setelah dolomit</summary><small class="ket">kebutuhan = takaran per 100 m² × luas ÷ 100. Luas seluruh petak: ${angka(luasSemua)} m².</small>`+rumusPupuk(luasSemua)+'</details>'
  +isi.map(q=>`<details><summary>Rumus Petak ${q.i+1} (${angka(q.l)} m²)</summary>${rumusPupuk(q.l)}</details>`).join('')+'</div>'}
 const rumusPupuk=l=>DOSIS.map(([,nama,d])=>`<small style="display:block;margin-top:10px"><b>${nama}</b></small>`+Object.entries(d).map(([n,v])=>`<div class="r"><span>${n}<br><small>${angka(v)} kg × ${angka(l)} ÷ 100</small></span><b>${angka(v*l/100)} kg</b></div>`).join('')).join('');
+/* ---------- kabar kebun: kegiatan, risiko cuaca, serangan hama/penyakit ---------- */
+// kunci: [nama, gejala, tindakan]. Serangan hanya tampil bila admin melaporkannya.
+const HAMA={ulat:['Hama ulat bawang','Daun berbercak putih transparan atau berlubang.','Kumpulkan telur dan ulat, buang daun yang terserang. Bila terus meluas, semprot insektisida sesuai label.'],
+ fusarium:['Penyakit moler (Fusarium)','Daun menguning, meliuk, lalu layu. Umbi bisa busuk.','Cabut dan musnahkan tanaman sakit, perbaiki saluran air.'],
+ trotol:['Penyakit trotol (bercak ungu)','Bercak keunguan pada daun.','Buang daun sakit dan semprot fungisida sesuai label.'],
+ trips:['Hama trips','Daun bercak keperakan dan mengeriting.','Periksa pucuk daun, kendalikan sesuai anjuran penyuluh.']};
+function kegiatanKebun(o,h){const a=malam()?'pulang':jadwalKini(),lama=o.lama||60;
+ if(a==='pulang')return '🏠 Pak tani sudah pulang. Kebunmu dicek lagi besok.';
+ const tugas=[];if(PUPUK_HST.includes(h))tugas.push('jadwal pupuk');if(h>0&&h%2===0&&h<=lama-7&&!basah())tugas.push('jadwal semprot');
+ tugas.push(basah()?'cek saluran air':h>=lama-7?'kurangi siram menjelang panen':'siram dan siangi');
+ return '👨‍🌾 Kebunmu sedang dikerjakan: '+tugas.join(', ')+'.'}
+function kabarKebun(o){const h=hariKe(o),lama=o.lama||60,adm=DIADMIN&&ADM;if(o.pemilik===undefined||h<0)return '';
+ const info_=(w,judul,isi)=>`<div class="kabar ${w}"><b>${judul}</b><small>${isi}</small></div>`;
+ let s='<div class="card"><b>🔔 Kabar kebunmu</b>',m=HAMA[o.hama];
+ if(m)s+=info_('bahaya',`🚨 Sedang diserang: ${m[0]}`,`Dilaporkan ${esc(o.hamaTgl||'')}. ${m[1]} ${m[2]}`);
+ s+=info_('',kegiatanKebun(o,h),h>=lama?'Sudah waktunya panen 🎉':h<15?'Tanaman sedang tumbuh akar dan tunas.':h<35?'Daun sedang tumbuh, masa penting untuk pupuk.':'Umbi sedang membesar.');
+ if(h<lama){const lembap=+info.lembap||0;
+  if(basah()||lembap>=85)s+=info_('awas','🌧️ Cuaca basah: waspada Fusarium (moler)','Hujan dan udara lembap bisa memicu moler, trotol, dan busuk umbi. Pastikan air tidak menggenang dan cek daun yang menguning atau meliuk.');
+  else if(info.cuaca||UJI)s+=info_('awas','☀️ Tidak hujan: waspada ulat dan trips','Ulat bawang biasanya lebih banyak saat kering. Cek daun untuk kelompok telur dan bercak putih. Fusarium tetap bisa muncul.');
+  // peringatan tambahan: boleh tampil bersamaan
+  const {suhu,angin,mm}=info,w=(judul,isi)=>s+=info_('awas',judul,isi);
+  if(+mm>=5)w('⛈️ Hujan deras','Tunda pupuk dan semprot agar tidak hanyut. Buka saluran air.');
+  if(+angin>=15)w('💨 Angin kencang','Tunda semprot karena obat mudah terbawa angin.');
+  if(suhu!=null&&+suhu>=32)w('🥵 Panas terik','Cek kelembapan tanah. Siram pagi atau sore, hindari tengah hari.');
+  if(suhu!=null&&+suhu<=19&&lembap>=85)w('🌫️ Dingin dan lembap','Waspada embun bulu. Cek lapisan keputihan atau keunguan pada daun.');
+  if(h>=lama-7&&basah())w('🧅 Hujan menjelang panen','Umbi mudah busuk. Kuras air, panen saat cuaca cerah, lalu jemur sampai kering.')}
+ if(adm)s+='<small style="display:block;margin-top:8px">Laporkan hasil cek kebun:</small><div class="lapor">'+[['','✅ Aman'],['ulat','🐛 Ulat'],['fusarium','🍂 Fusarium'],['trotol','🟣 Trotol'],['trips','🦟 Trips']].map(([k,l])=>`<button data-hama="${k}" class="${(o.hama||'')===k?'on':''}">${l}</button>`).join('')+'</div>';
+ return s+'</div>'}
 /* ---------- nutrisi hidroponik (hanya admin): gram, [vegetatif, umbi, semua fase] ---------- */
 const HIDRO=[['Calnit',650,550,600],['Fe EDDHA',20,20,20],['Mags',300,300,300],['MKP',120,120,120],['Vitaflex',20,20,20],['JavaGreen',25,25,25],['SOP',330,300,315]];
 function kartuHidro(){return '<div class="card"><b>💧 Nutrisi hidroponik</b><small class="ket">Larutkan Calnit dan Fe EDDHA terpisah dari MKP, Mags, dan SOP agar tidak mengendap.</small>'
