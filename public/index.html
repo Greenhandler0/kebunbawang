@@ -102,6 +102,7 @@ figure{flex-basis:86%}
 #lb{touch-action:pinch-zoom}
 .tbl{width:100%;border-collapse:collapse;margin:6px 0;font-size:12.5px}.tbl th,.tbl td{padding:5px 4px;border-bottom:1px solid var(--ln);text-align:right}.tbl th:first-child,.tbl td:first-child{text-align:left}
 .pilih{width:100%;margin:8px 0 2px;padding:7px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);color:inherit;font:inherit}
+.r.hijau b{color:#1f9d4c}
 </style></head><body><main><canvas id="c" role="img" aria-label="Sembilan petak ladang bawang, ketuk untuk melihat detail"></canvas><nav id="tabs"><button>🌾 Detail Petak</button><button>📋 Aktivitas</button><button id="tm"></button></nav><div id="p"></div></main><div id="lb" role="dialog" aria-label="Foto progres"><small id="lbt"></small><img id="lbi" alt="Foto progres ladang"><div><button id="lbp">‹ Sebelumnya</button><button id="lbx">Tutup</button><button id="lbn">Berikutnya ›</button></div></div>
 <script>
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d');
@@ -537,6 +538,8 @@ async function unduhPDF(tombol){const i=sel,v=data[i].riwayat.find(q=>q.id===tom
  try{await muatPDF();
   let bukti=v.bukti&&cache[v.bukti];
   if(v.bukti&&!bukti){const d=await(await fetch('/api/foto?id='+encodeURIComponent(v.bukti)+'&kode='+encodeURIComponent(KODE),{headers:auth()})).json();bukti=d.data;if(!bukti)throw 0}
+  // foto progres musim ini; foto yang tidak bisa dibuka dilewati
+  const foto=(await Promise.all((data[i].foto||[]).filter(f=>f.musim===v.tanam).map(async f=>{try{if(!cache[f.id]){const j=await(await fetch('/api/foto?id='+encodeURIComponent(f.id)+'&kode='+encodeURIComponent(KODE),{headers:auth()})).json();if(!j.data)return null;cache[f.id]=j.data}return{...f,src:cache[f.id]}}catch(_){return null}}))).filter(Boolean);
   const d=new jspdf.jsPDF(),bersih=t=>String(t).replace(/\u2212/g,'-').replace(/[^\x20-\xFF]/g,'').trim();
   const HIJAU=[21,115,71],MERAH=[185,28,28],TUA=[15,74,50],ABU=[105,115,110],HITAM=[30,40,36];
   const T=(t,x,y,{u=10,w=HITAM,b=false,r=false}={})=>d.setFont('helvetica',b?'bold':'normal').setFontSize(u).setTextColor(...w).text(t,x,y,r?{align:'right'}:undefined);
@@ -562,6 +565,11 @@ async function unduhPDF(tombol){const i=sel,v=data[i].riwayat.find(q=>q.id===tom
   kotak(16,y,178,20,TUA);T(v.milik==='sendiri'?'PETAK MILIK PENGELOLA':'DIBAYAR KE INVESTOR',22,y+8.5,{b:true,w:[255,255,255]});T('Bukti transfer: '+(v.bukti?'terlampir di halaman 2':'belum ada'),22,y+15,{u:8.5,w:[205,232,218]});T(bersih(rp(v.dibayar)),188,y+13,{u:18,b:true,w:[255,255,255],r:true});y+=28;
   if(v.catatan){const c=d.setFont('helvetica','normal').setFontSize(10).splitTextToSize(bersih(v.catatan),178).slice(0,6);T('CATATAN',16,y,{u:8.5,b:true,w:ABU});T(c,16,y+6)}
   if(bukti){d.addPage();kop('BUKTI TRANSFER','Petak '+(i+1)+'  |  '+(bersih(v.pemilik)||'-').slice(0,40));const g=d.getImageProperties(bukti),k=Math.min(178/g.width,230/g.height),l=g.width*k;d.addImage(bukti,'JPEG',105-l/2,46,l,g.height*k)}
+  // grid 3x3 per halaman, urut dari tanam sampai panen
+  foto.forEach((f,k)=>{const n=k%9;if(!n){d.addPage();kop('FOTO PROGRES','Petak '+(i+1)+'  |  Panen '+tglID(v.panen))}
+   const x=16+(n%3)*61,y=44+(n/3|0)*78,g=d.getImageProperties(f.src),sk=Math.min(56/g.width,60/g.height),l=g.width*sk,t=g.height*sk;
+   kotak(x,y,56,60,[240,243,241]);d.addImage(f.src,'JPEG',x+(56-l)/2,y+(60-t)/2,l,t);
+   T(bersih(f.h+'  '+f.tgl),x,y+65,{u:9,b:true});T(d.setFontSize(8).splitTextToSize(bersih(f.cat||''),56).slice(0,2),x,y+69.5,{u:8,w:ABU})});
   const n=d.getNumberOfPages();for(let q=1;q<=n;q++){d.setPage(q);d.setDrawColor(225,230,227).line(16,283,194,283);T('Dicetak '+tglID(hariIni()),16,289,{u:8,w:ABU});T('Halaman '+q+' dari '+n,194,289,{u:8,w:ABU,r:true})}
   d.save('laporan-petak-'+(i+1)+'-'+v.panen+'.pdf');tombol.textContent='📄 Unduh PDF'
  }catch(_){tombol.textContent='Gagal membuat PDF, coba lagi'}
@@ -591,7 +599,7 @@ function belanjaPupuk(){const semua=data.map((o,i)=>({o,i,l:luasTanam(o)})),isi=
  if(!isi.length)return s+'<small class="ket">Belum ada petak yang diisi bibit atau luasnya.</small></div>';
  s+=`<small class="ket">Total ${total(isi.map(q=>+q.o.kg||0))} kg bibit · ${total(isi.map(q=>q.l))} m² dari ${isi.length} petak. Pupuk yang sudah dipakai atau ada di gudang belum dikurangi.</small>`+barisPupuk(jumlahPupuk(DOSIS.map(q=>[q[2],isi.reduce((n,x)=>n+x.l,0)])));
  const luasSemua=isi.reduce((n,x)=>n+x.l,0);
- return s+'<details><summary>Rincian tiap petak</summary>'+semua.map(q=>`<div class="r"><span>Petak ${q.i+1}</span><b>${q.l?`${angka(+q.o.kg||0)} kg bibit · ${angka(q.l)} m²`:'bibit belum diisi'}</b></div>`).join('')+'</details>'
+ return s+''
  +`<details><summary>Rumus pupuk (setelah dolomit)</summary><select class="pilih" onchange="document.getElementById('rumus').innerHTML=tabelRumus(+this.value)"><option value="${luasSemua}">Semua petak</option>${isi.map(q=>`<option value="${q.l}">Petak ${q.i+1}</option>`).join('')}</select><div id="rumus">${tabelRumus(luasSemua)}</div></details></div>`}
 // satu tabel ringkas: baris jadwal, kolom pupuk (kg)
 function tabelRumus(l){const pupuk=['NPK 16-16-16','ZA','KCl','Ultradap'],judul=['NPK','ZA','KCl','Ultra'],sel_=v=>v?angka(v*l/100):'–';
@@ -649,9 +657,9 @@ function uangMusim(milik){
  let s='<div class="card"><b>💰 Perkiraan uang musim ini</b>';
  if(!milik.length)s+='<small class="ket">Belum ada angka yang bisa ditampilkan.</small>';
  else{s+=br('Hasil jual panen',rp(jual))+br('dikurangi modal',rp(-modal))+br('dikurangi biaya perawatan',rp(-rawat))+br(bersih<0?'Rugi':'Untung bersih',rp(bersih),'jml')+br(adm?'Bagian investor':'Bagian Anda',rp(inv));
-  if(adm)s+=br('Bagian saya',rp(bersih-inv))+br('Siapkan untuk investor<small class="ket">modal + bagiannya</small>',rp(jum(milik.filter(q=>q.o.milik!=='sendiri'),q=>Math.max(0,q.o.modal+hitung(q.o).investor))),'jml')}
+  if(adm)s+=br('Bagian saya',rp(bersih-inv),bersih-inv<0?'':'hijau')+br('Siapkan untuk investor<small class="ket">modal + bagiannya</small>',rp(jum(milik.filter(q=>q.o.milik!=='sendiri'),q=>Math.max(0,q.o.modal+hitung(q.o).investor))),'jml')}
  if(adm){const R=data.flatMap(o=>o.riwayat||[]),HR=R.map(hasil),nb=jum(HR,h=>h.bersih),ni=jum(HR,h=>h.investor),tunggu=R.filter(v=>!v.bukti&&v.milik!=='sendiri').length;
-  if(R.length)s+=`<details><summary>Sudah dipanen (${R.length} laporan)${tunggu?` · <b>${tunggu} belum ada bukti transfer</b>`:''}</summary>`+br('Hasil jual',rp(jum(HR,h=>h.jual)))+br('Untung bersih',rp(nb))+br('Bagian saya',rp(nb-ni))+br('Sudah dibayar ke investor',rp(jum(R,v=>v.dibayar)))+'</details>'}
+  if(R.length)s+=`<details><summary>Sudah dipanen (${R.length} laporan)${tunggu?` · <b>${tunggu} belum ada bukti transfer</b>`:''}</summary>`+br('Hasil jual',rp(jum(HR,h=>h.jual)))+br('Untung bersih',rp(nb))+br('Bagian saya',rp(nb-ni),nb-ni<0?'':'hijau')+br('Sudah dibayar ke investor',rp(jum(R,v=>v.dibayar)))+'</details>'}
  return s+'</div>'}
 /* ---------- tema ---------- */
 let tema='';try{tema=localStorage.getItem('tema')||''}catch(_){}
