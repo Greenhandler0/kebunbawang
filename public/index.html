@@ -104,11 +104,11 @@ figure{flex-basis:86%}
 .pilih{width:100%;margin:8px 0 2px;padding:7px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);color:inherit;font:inherit}
 .r.hijau b{color:#1f9d4c}
 .hari .psn{font-size:13px;white-space:nowrap;background:none;padding:0;margin:0;border:0}
-.bahan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:9px 0;border-bottom:1px solid var(--ln)}
-.bahan input{width:100%;min-width:0;box-sizing:border-box;margin:0;padding:6px 8px;font:inherit;font-size:16px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:inherit}
-.bahan>input{grid-column:1/3;font-weight:700}.bahan label{font-size:11px;margin:0}.bahan small{grid-column:1/4}
-.bahan button{width:auto;margin:0;padding:4px 10px;justify-self:end;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:#d93636}
-.rt{width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);color:inherit;font:inherit;font-weight:700}
+.bahan{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.1fr) minmax(0,.9fr) minmax(0,.8fr) minmax(0,.9fr) 22px;gap:3px;align-items:center;margin-top:3px}
+.bahan input{width:100%;min-width:0;min-height:0;height:30px;box-sizing:border-box;margin:0;padding:2px 4px;font:inherit;font-size:12px;border:1px solid var(--ln);border-radius:6px;background:var(--sf);color:inherit}
+.bahan small{text-align:right;font-size:11.5px;overflow:hidden}.bahan.kepala{font-size:11px;font-weight:700;margin-top:8px}
+.bahan button{width:auto;height:28px;min-height:0;margin:0;padding:0;border:0;background:none;color:#d93636}
+.dua{display:flex;gap:6px}.rt{flex:1;margin-top:8px;padding:8px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);color:inherit;font:inherit;font-weight:700}
 </style></head><body><main><canvas id="c" role="img" aria-label="Sembilan petak ladang bawang, ketuk untuk melihat detail"></canvas><nav id="tabs"><button>🌾 Detail Petak</button><button>📋 Aktivitas</button><button id="tm"></button></nav><div id="p"></div></main><div id="lb" role="dialog" aria-label="Foto progres"><small id="lbt"></small><img id="lbi" alt="Foto progres ladang"><div><button id="lbp">‹ Sebelumnya</button><button id="lbx">Tutup</button><button id="lbn">Berikutnya ›</button></div></div>
 <script>
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d');
@@ -659,7 +659,8 @@ function kartuHidro(){return '<div class="card"><details><summary><b>💧 Nutris
 const RACIK_AWAL=[
  {judul:'Racikan hidroponik',baris:[['Calnit',20000,1000,650],['Fe EDDHA',135000,500,25],['NPK Grower',26000,1000,0],['Mags',18000,1000,300],['SOP',32000,1000,330],['MAP',45000,1000,0],['ZA',10000,1000,0],['Vitaflex',75000,500,20],['JavaGreen',45000,1000,25],['Flex G',50000,1000,0],['Kalinitra',45000,1000,0],['MKP',70000,1000,120],['Ultradap',60000,1000,0],['Silika',45000,500,0],['Nativo',25000,12.5,0]]},
  {judul:'Racikan pestisida, fungisida, insektisida',baris:[['Silika',45000,100,3],['Nativo',25000,12.5,2],['Amistartop',0,0,2],['Antracol',130000,500,6],['Mags',20000,1000,3],['Perekat',35000,1000,3],['Asam Amino',35000,100,3]]}];
-let racik=null,racikStatus='';const racikBuka=[];
+let racik=null,racikStatus='',racikPilih=0;
+const biayaTeks=q=>q[3]>0&&!(q[1]>0&&q[2]>0)?'?':Math.round(biayaBahan(q)).toLocaleString('id-ID');const racikBuka=[];
 const biayaBahan=([,h,b,k])=>b>0?h/b*k:0;
 const totalRacik=g=>rp(Math.round(g.baris.reduce((n,q)=>n+biayaBahan(q),0)));
 function muatRacik(){if(racikStatus)return;racikStatus='muat';
@@ -668,17 +669,20 @@ function muatRacik(){if(racikStatus)return;racikStatus='muat';
  fetch('/api/racik',{headers:auth()}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(siap).catch(()=>{racikStatus='gagal';render()})}
 function kartuRacik(){muatRacik();
  if(!racik)return `<div class="card"><b>🧪 Racikan dan harga</b><small class="ket">${racikStatus==='gagal'?'Gagal memuat. Pastikan functions/api/racik.js sudah di-upload, lalu muat ulang halaman.':'Memuat…'}</small></div>`;
- return racik.map((g,i)=>`<div class="card"><details ${racikBuka[i]?'open':''} ontoggle="racikBuka[${i}]=this.open"><summary><b>🧪 ${g.judul}</b> · <span id="tr${i}">${totalRacik(g)}</span></summary>`
-  +g.baris.map((q,j)=>`<div class="bahan" data-g="${i}" data-j="${j}"><input data-c="0" value="${esc(q[0])}" placeholder="Nama bahan" aria-label="Nama bahan"><button data-hapus aria-label="Hapus bahan">✕</button>`
-   +['Harga (Rp)','Berat','Kebutuhan'].map((l,c)=>`<label>${l}<input type="number" min="0" step="any" inputmode="decimal" data-c="${c+1}" value="${q[c+1]||''}"></label>`).join('')
-   +`<small>Biaya: <b>${rp(Math.round(biayaBahan(q)))}</b>${q[3]>0&&!(q[1]>0&&q[2]>0)?' · harga atau berat belum diisi':''}</small></div>`).join('')
-  +`<button class="rt" data-tambah="${i}">➕ Tambah bahan</button><button class="rt" data-simpan>💾 Simpan</button></details></div>`).join('')}
+ const i=racikPilih,g=racik[i];
+ return `<div class="card"><details ${racikBuka[0]?'open':''} ontoggle="racikBuka[0]=this.open"><summary><b>💰 Harga</b></summary><div class="lapor">`
+ +racik.map((q,n)=>`<button data-pilih="${n}" class="${n===i?'on':''}">${['Hidroponik','Pestisida'][n]||q.judul} · <span id="tr${n}">${totalRacik(q)}</span></button>`).join('')
+ +'</div><div class="bahan kepala"><span>Bahan</span><span>Harga</span><span>Berat</span><span>Pakai</span><span>Biaya</span></div>'
+ +g.baris.map((q,j)=>`<div class="bahan" data-g="${i}" data-j="${j}">`+['Nama bahan','Harga','Berat','Kebutuhan'].map((l,c)=>`<input data-c="${c}" aria-label="${l}" ${c?'type="text" inputmode="decimal"':''} value="${c?q[c]||'':esc(q[0])}">`).join('')
+  +`<small><b>${biayaTeks(q)}</b></small><button data-hapus aria-label="Hapus bahan">✕</button></div>`).join('')
+ +`<div class="dua"><button class="rt" data-tambah="${i}">➕ Tambah</button><button class="rt" data-simpan>💾 Simpan</button></div></details></div>`}
 $('p').addEventListener('input',e=>{const b=e.target.closest('.bahan');if(!b)return;
- const g=racik[b.dataset.g],q=g.baris[b.dataset.j],c=+e.target.dataset.c;q[c]=c?Math.max(0,+e.target.value||0):e.target.value;
- b.querySelector('small b').textContent=rp(Math.round(biayaBahan(q)));$('tr'+b.dataset.g).textContent=totalRacik(g)});
-$('p').addEventListener('click',e=>{const t=e.target.closest('[data-hapus],[data-tambah],[data-simpan]');if(!t||!racik)return;
- if(t.dataset.tambah!==undefined){racik[t.dataset.tambah].baris.push(['',0,0,0]);render()}
- else if(t.dataset.hapus!==undefined){if(!t.dataset.yakin){t.dataset.yakin=1;t.textContent='Hapus?';return}
+ const g=racik[b.dataset.g],q=g.baris[b.dataset.j],c=+e.target.dataset.c;q[c]=c?Math.max(0,+e.target.value.replace(',','.')||0):e.target.value;
+ b.querySelector('small b').textContent=biayaTeks(q);$('tr'+b.dataset.g).textContent=totalRacik(g)});
+$('p').addEventListener('click',e=>{const t=e.target.closest('[data-hapus],[data-tambah],[data-simpan],[data-pilih]');if(!t||!racik)return;
+ if(t.dataset.pilih!==undefined){racikPilih=+t.dataset.pilih;render()}
+ else if(t.dataset.tambah!==undefined){racik[t.dataset.tambah].baris.push(['',0,0,0]);render()}
+ else if(t.dataset.hapus!==undefined){if(!t.dataset.yakin){t.dataset.yakin=1;t.textContent='✓?';return}
   const b=t.closest('.bahan');racik[b.dataset.g].baris.splice(b.dataset.j,1);render()}
  else{if(contoh){t.textContent='Mode contoh: tidak tersimpan';return}
   t.textContent='Menyimpan…';fetch('/api/racik',{method:'POST',headers:auth(),body:JSON.stringify(racik)}).then(r=>{if(!r.ok)throw 0;t.textContent='✅ Tersimpan'}).catch(()=>t.textContent='Gagal, coba lagi')}});
