@@ -622,10 +622,11 @@ function belanjaPupuk(){const semua=data.map((o,i)=>({o,i,l:luasTanam(o)})),isi=
 function tabelRumus(l){const pupuk=['NPK 16-16-16','ZA','KCl','Ultradap'],judul=['NPK','ZA','KCl','Ultra'],sel_=v=>v?angka(v*l/100):'–';
  return `<small class="ket">Luas ${angka(l)} m² · kg = takaran per 100 m² × luas ÷ 100</small><table class="tbl"><tr><th>Jadwal</th>${judul.map(n=>`<th>${n}</th>`).join('')}</tr>`
  +DOSIS.map(([,nama,d])=>`<tr><td>${nama}</td>${pupuk.map(n=>`<td>${sel_(d[n])}</td>`).join('')}</tr>`).join('')+'</table>'+tabelKocor(l)}
-// dosis per tangki 20 L: [HST, pupuk, gram, sendok makan, urutan tahap di DOSIS]
-const KOCOR=[['10','ZA',60,'4',1],['10','NPK 16-16-16',40,'2,5–3',1],['20','ZA',60,'4',2],['20','NPK 16-16-16',40,'2,5–3',2],['30','NPK 16-16-16',58,'4',3],['30','KCl',42,'3',3]];
-function tabelKocor(l){return '<small class="ket"><b>Dosis per 20 L air</b> · Tangki = perkiraan jumlah tangki untuk luas di atas</small><table class="tbl"><tr><th>HST · Pupuk</th><th>Gram</th><th>Sdm</th><th>Tangki</th></tr>'
- +KOCOR.map(([h,n,g,sdm,t])=>`<tr><td>${h} · ${n.split(' ')[0]}</td><td>${g}</td><td>${sdm}</td><td>${angka(Math.round(DOSIS[t][2][n]*l*10/g*10)/10)}</td></tr>`).join('')+'</table>'}
+// dosis per tangki 20 L: [HST, urutan tahap di DOSIS, isi tangki [pupuk, gram, sendok makan]]
+const ZA_NPK=[['ZA',60,'4'],['NPK 16-16-16',40,'2,5–3']];
+const KOCOR=[['10',1,ZA_NPK],['20',2,ZA_NPK],['30',3,[['NPK 16-16-16',58,'4'],['KCl',42,'3']]]];
+function tabelKocor(l){return '<small class="ket"><b>Dosis per 20 L air</b> · Tangki = perkiraan untuk sekali pemupukan</small><table class="tbl"><tr><th>HST</th><th>Isi tiap tangki</th><th>Tangki</th></tr>'
+ +KOCOR.map(([h,t,isi])=>`<tr><td>${h}</td><td>${isi.map(([n,g,sdm])=>`${n.split(' ')[0]} ${g} g <small>(${sdm} sdm)</small>`).join('<br>')}</td><td>±${angka(Math.round(isi.reduce((a,[n,g])=>a+DOSIS[t][2][n]*l*10/g,0)/isi.length*10)/10)}</td></tr>`).join('')+'</table>'}
 /* ---------- kabar kebun: kegiatan, risiko cuaca, serangan hama/penyakit ---------- */
 // kunci: [nama, gejala, tindakan]. Serangan hanya tampil bila admin melaporkannya.
 const HAMA={ulat:['Hama ulat bawang','Daun berbercak putih transparan atau berlubang.','Kumpulkan telur dan ulat, buang daun yang terserang. Bila terus meluas, semprot insektisida sesuai label.'],
