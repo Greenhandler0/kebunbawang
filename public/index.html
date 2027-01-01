@@ -104,6 +104,11 @@ figure{flex-basis:86%}
 .pilih{width:100%;margin:8px 0 2px;padding:7px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);color:inherit;font:inherit}
 .r.hijau b{color:#1f9d4c}
 .hari .psn{font-size:13px;white-space:nowrap;background:none;padding:0;margin:0;border:0}
+.bahan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:9px 0;border-bottom:1px solid var(--ln)}
+.bahan input{width:100%;min-width:0;box-sizing:border-box;margin:0;padding:6px 8px;font:inherit;font-size:16px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:inherit}
+.bahan>input{grid-column:1/3;font-weight:700}.bahan label{font-size:11px;margin:0}.bahan small{grid-column:1/4}
+.bahan button{width:auto;margin:0;padding:4px 10px;justify-self:end;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:#d93636}
+.rt{width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);color:inherit;font:inherit;font-weight:700}
 </style></head><body><main><canvas id="c" role="img" aria-label="Sembilan petak ladang bawang, ketuk untuk melihat detail"></canvas><nav id="tabs"><button>🌾 Detail Petak</button><button>📋 Aktivitas</button><button id="tm"></button></nav><div id="p"></div></main><div id="lb" role="dialog" aria-label="Foto progres"><small id="lbt"></small><img id="lbi" alt="Foto progres ladang"><div><button id="lbp">‹ Sebelumnya</button><button id="lbx">Tutup</button><button id="lbn">Berikutnya ›</button></div></div>
 <script>
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d');
@@ -649,6 +654,34 @@ function kabarKebun(o){const h=hariKe(o),lama=o.lama||60,adm=DIADMIN&&ADM;if(o.p
 const HIDRO=[['Calnit',650,550,600],['Fe EDDHA',20,20,20],['Mags',300,300,300],['MKP',120,120,120],['Vitaflex',20,20,20],['JavaGreen',25,25,25],['SOP',330,300,315]];
 function kartuHidro(){return '<div class="card"><details><summary><b>💧 Nutrisi hidroponik</b></summary><table class="tbl"><tr><th>Bahan (g)</th><th>Vegetatif</th><th>Umbi</th><th>Semua</th></tr>'
  +HIDRO.map(q=>`<tr>${q.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')+'</table><small class="ket">Larutkan Calnit dan Fe EDDHA terpisah dari MKP, Mags, dan SOP agar tidak mengendap.</small></details></div>'}
+/* ---------- racikan dan harga bahan (hanya admin) ---------- */
+// baris: [nama, harga kemasan, berat kemasan, kebutuhan]
+const RACIK_AWAL=[
+ {judul:'Racikan hidroponik',baris:[['Calnit',20000,1000,650],['Fe EDDHA',135000,500,25],['NPK Grower',26000,1000,0],['Mags',18000,1000,300],['SOP',32000,1000,330],['MAP',45000,1000,0],['ZA',10000,1000,0],['Vitaflex',75000,500,20],['JavaGreen',45000,1000,25],['Flex G',50000,1000,0],['Kalinitra',45000,1000,0],['MKP',70000,1000,120],['Ultradap',60000,1000,0],['Silika',45000,500,0],['Nativo',25000,12.5,0]]},
+ {judul:'Racikan pestisida, fungisida, insektisida',baris:[['Silika',45000,100,3],['Nativo',25000,12.5,2],['Amistartop',0,0,2],['Antracol',130000,500,6],['Mags',20000,1000,3],['Perekat',35000,1000,3],['Asam Amino',35000,100,3]]}];
+let racik=null,racikStatus='';const racikBuka=[];
+const biayaBahan=([,h,b,k])=>b>0?h/b*k:0;
+const totalRacik=g=>rp(Math.round(g.baris.reduce((n,q)=>n+biayaBahan(q),0)));
+function muatRacik(){if(racikStatus)return;racikStatus='muat';
+ const siap=d=>{racik=d||JSON.parse(JSON.stringify(RACIK_AWAL));racikStatus='siap';render()};
+ if(contoh)return void setTimeout(siap);
+ fetch('/api/racik',{headers:auth()}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(siap).catch(()=>{racikStatus='gagal';render()})}
+function kartuRacik(){muatRacik();
+ if(!racik)return `<div class="card"><b>🧪 Racikan dan harga</b><small class="ket">${racikStatus==='gagal'?'Gagal memuat. Pastikan functions/api/racik.js sudah di-upload, lalu muat ulang halaman.':'Memuat…'}</small></div>`;
+ return racik.map((g,i)=>`<div class="card"><details ${racikBuka[i]?'open':''} ontoggle="racikBuka[${i}]=this.open"><summary><b>🧪 ${g.judul}</b> · <span id="tr${i}">${totalRacik(g)}</span></summary>`
+  +g.baris.map((q,j)=>`<div class="bahan" data-g="${i}" data-j="${j}"><input data-c="0" value="${esc(q[0])}" placeholder="Nama bahan" aria-label="Nama bahan"><button data-hapus aria-label="Hapus bahan">✕</button>`
+   +['Harga (Rp)','Berat','Kebutuhan'].map((l,c)=>`<label>${l}<input type="number" min="0" step="any" inputmode="decimal" data-c="${c+1}" value="${q[c+1]||''}"></label>`).join('')
+   +`<small>Biaya: <b>${rp(Math.round(biayaBahan(q)))}</b>${q[3]>0&&!(q[1]>0&&q[2]>0)?' · harga atau berat belum diisi':''}</small></div>`).join('')
+  +`<button class="rt" data-tambah="${i}">➕ Tambah bahan</button><button class="rt" data-simpan>💾 Simpan</button></details></div>`).join('')}
+$('p').addEventListener('input',e=>{const b=e.target.closest('.bahan');if(!b)return;
+ const g=racik[b.dataset.g],q=g.baris[b.dataset.j],c=+e.target.dataset.c;q[c]=c?Math.max(0,+e.target.value||0):e.target.value;
+ b.querySelector('small b').textContent=rp(Math.round(biayaBahan(q)));$('tr'+b.dataset.g).textContent=totalRacik(g)});
+$('p').addEventListener('click',e=>{const t=e.target.closest('[data-hapus],[data-tambah],[data-simpan]');if(!t||!racik)return;
+ if(t.dataset.tambah!==undefined){racik[t.dataset.tambah].baris.push(['',0,0,0]);render()}
+ else if(t.dataset.hapus!==undefined){if(!t.dataset.yakin){t.dataset.yakin=1;t.textContent='Hapus?';return}
+  const b=t.closest('.bahan');racik[b.dataset.g].baris.splice(b.dataset.j,1);render()}
+ else{if(contoh){t.textContent='Mode contoh: tidak tersimpan';return}
+  t.textContent='Menyimpan…';fetch('/api/racik',{method:'POST',headers:auth(),body:JSON.stringify(racik)}).then(r=>{if(!r.ok)throw 0;t.textContent='✅ Tersimpan'}).catch(()=>t.textContent='Gagal, coba lagi')}});
 function ringkas(){
  const semua=data.map((o,i)=>({o,i,h:hariKe(o),p:prog(o)})),aktif=semua.filter(q=>q.o.tanam).map(q=>({...q,sisa:Math.max(0,(q.o.lama||60)-q.h)})).sort((a,b)=>a.sisa-b.sisa);
  /* tugas hari ini: petak dengan tugas sama digabung jadi satu baris */
@@ -657,7 +690,7 @@ function ringkas(){
  const tugas=(t,a)=>a.length?`<div class="r"><span>${t}</span><b>Petak ${a.sort((x,y)=>x-y).join(', ')}</b></div>`:'';
  let s='<div class="card"><b>✅ Hari ini</b>'+(tugas('🎉 Siap dipanen',panen)+tugas('🌾 Beri pupuk',pupuk)+tugas('🧴 Semprot',semprot)||'<small class="ket">Tidak ada jadwal khusus. Cukup pantau tanaman.</small>')+'</div>';
  s+=aktif.length?`<div class="card daftar"><b>🗓️ Kapan panen?</b><small class="ket">${aktif.length}/9 petak ditanami · HST = hari setelah tanam</small>`+aktif.map(q=>`<button class="brs baris" data-n="${q.i}" title="${TAHAP[tahap(q.o)]}" aria-label="Petak ${q.i+1}, ${TAHAP[tahap(q.o)]}, ${q.h<0?'belum ditanam':q.h+' hari setelah tanam'}, ${q.sisa?q.sisa+' hari lagi':'siap panen'}"><span>${['🟤','🌱','🌿','🧅','🎉'][tahap(q.o)]}</span><b>Petak ${q.i+1}</b><span class="hst">${q.h<0?'belum tanam':q.h+' HST'}</span><span class="bar"><span style="width:${q.p}%"></span></span><b>${q.sisa?q.sisa+' hari':'Panen'}</b></button>`).join('')+'</div>':'<div class="card">Belum ada petak yang ditanami.</div>';
- if(DIADMIN&&ADM)s+=belanjaPupuk()+kartuHidro();
+ if(DIADMIN&&ADM)s+=belanjaPupuk()+kartuHidro()+kartuRacik();
  s+=uangMusim(aktif.filter(q=>q.o.pemilik));
  const kabar=semua.flatMap(q=>(q.o.foto||[]).map(f=>({f,i:q.i}))).slice(-3).reverse();
  if(kabar.length)s+='<div class="card"><b>📸 Foto terbaru</b>'+kabar.map(q=>`<div class="r"><span>Petak ${q.i+1}: ${esc(q.f.cat||'Foto progres')}</span><b>${esc(q.f.tgl)}</b></div>`).join('')+'</div>';
