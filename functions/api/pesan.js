@@ -15,8 +15,8 @@ const daftar = async (env, i) => {
   const lama = (await baca(env, 'pesan', '{}'))[i];
   return lama ? [lama] : [];
 };
-// Investor hanya melihat ucapannya sendiri, bukan milik pemilik petak sebelumnya.
-const punyaSaya = (a, kode) => a.filter((p) => (p.kode ? p.kode === kode : Date.now() - p.waktu < 7 * 864e5));
+// Investor hanya menerima ucapan terakhirnya sendiri. Daftar lengkap hanya untuk admin.
+const punyaSaya = (a, kode) => a.filter((p) => (p.kode ? p.kode === kode : Date.now() - p.waktu < 7 * 864e5)).slice(-1);
 export async function onRequestGet({ request, env }) {
   const adm = isAdmin(request, env), kode = new URL(request.url).searchParams.get('kode');
   const idx = adm ? [...Array(9).keys()] : await milik(request, env);

@@ -857,11 +857,11 @@ function daftarUcapan(a,nama){if(!a.length)return '';const tgl=t=>tglID(new Date
 function muatPesan(){if(contoh||(!ADM&&!KODE))return;
  fetch('/api/pesan?kode='+encodeURIComponent(KODE),{headers:auth()}).then(r=>r.ok?r.json():null).then(d=>{if(d&&JSON.stringify(d)!==JSON.stringify(pesanInv)){pesanInv=d;if(document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA')render()}}).catch(()=>{})}
 setTimeout(muatPesan,1500);setInterval(muatPesan,60000);
-function kartuPesan(o){const p=pesanBaru(sel),semua=pesanInv[sel]||[];
+function kartuPesan(o){const p=pesanBaru(sel),semua=pesanInv[sel]||[],akhir=semua.filter(q=>!q.kode||q.kode===KODE).pop();
  if(DIADMIN&&ADM)return semua.length?`<div class="card">${p?`💌 <b>${esc(o.pemilik)}:</b> ${esc(p.teks)}`:'<b>💌 Ucapan investor</b>'}${daftarUcapan(semua,true)}</div>`:'';
  if(!KODE||o.kode!==KODE)return '';
  return `<div class="card"><b>💌 Semangati pak tani</b><div class="lapor">${['💪 Semangat!','🌱 Tumbuh subur ya','❤️ Terima kasih','☕ Jangan lupa istirahat'].map(t=>`<button data-pesan="${t}">${t}</button>`).join('')}</div>`
- +`<div class="dua"><input id="tulisPesan" class="pilih" maxlength="40" placeholder="Tulis sendiri…"><button class="rt" data-pesan="">Kirim</button></div><small class="ket">${esc(pesanStatus||(p?'Pesanmu: '+p.teks:''))}</small>${daftarUcapan(semua)}</div>`}
+ +`<div class="dua"><input id="tulisPesan" class="pilih" maxlength="40" placeholder="Tulis sendiri…"><button class="rt" data-pesan="">Kirim</button></div><small class="ket">${esc(pesanStatus)}</small>${akhir?`<small class="ket">Ucapan terakhirmu: ${esc(akhir.teks)}</small>`:''}</div>`}
 $('p').addEventListener('click',e=>{const t=e.target.closest('[data-pesan]');if(!t)return;const teks=t.dataset.pesan||$('tulisPesan').value.trim(),n=sel;if(!teks)return;
  fetch('/api/pesan?kode='+encodeURIComponent(KODE),{method:'POST',body:JSON.stringify({petak:n,teks})}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{pesanInv={...pesanInv,[n]:d};pesanStatus='✅ Terkirim ke pak tani';render()}).catch(()=>{pesanStatus='Gagal mengirim, coba lagi';render()})});
 /* ---------- album kenangan per musim ---------- */
@@ -921,7 +921,7 @@ function rawatKartu(o){if(!tamu(o)||!o.tanam)return '';const g=game[sel]?.[o.tan
  +b('pupuk','🌾','Pupuk',q.nutrisi,q.nutrisi)
  +b('semprot','🧴','Semprot',q.masa&&!q.hujan&&!sudah('semprot'),q.ulat||q.jamur,!q.masa?'⛔':q.hujan&&!sudah('semprot')?'🌧️':'')
  +b('ulat','🐛','Ulat',q.ulat,q.ulat)+b('gulma','🌿','Gulma',q.gulma,q.gulma)
- +'</div><small class="ket" style="opacity:.7">Hanya permainan, bukan kondisi kebun asli.</small>'}
+ +'</div><small class="ket" style="opacity:.7">Disesuaikan dengan kondisi kebun yang asli.</small>'}
 // dua tebakan: hasil timbang (kg) dan harga jual per kg, investor lawan pengelola
 const TEBAK=[{k:'tebak',simpan:'tebak',nilai:'kg',ikon:'⚖️',isi:'Tebak hasil (kg)',tulis:n=>angka(n)+' kg'},{k:'tebakHarga',simpan:'harga',nilai:'harga',ikon:'💰',isi:'Tebak harga per kg (Rp)',tulis:n=>rp(n)}];
 function blokTebak(o){const saya=tamu(o)?'inv':'adm',lawan=saya==='inv'?'adm':'inv',nama={inv:o.pemilik||'Investor',adm:'Pengelola'};
@@ -935,7 +935,7 @@ function blokTebak(o){const saya=tamu(o)?'inv':'adm',lawan=saya==='inv'?'adm':'i
   if(tutup)return s+`<small class="ket">${q.ikon} Tebakan sudah ditutup.</small>`;
   return s+`<div class="dua"><input id="isi_${q.k}" class="pilih" inputmode="${q.k==='tebak'?'decimal':'numeric'}" placeholder="${q.isi}"><button class="rt" data-game="${q.k}">🎯 Tebak</button></div>`}).join('')}
 function kartuGame(o){if(!gameSiap||!o.pemilik||!(tamu(o)||(DIADMIN&&ADM)))return '';const q=tamu(o)&&o.tanam?kondisi(sel):null,isi=rawatKartu(o)+blokTebak(o);
- return isi?`<div class="card"><details ${gameBuka?'open':''} ontoggle="gameBuka=this.open"><summary><b>🎮 Main di kebun</b>${q?` · ❤️ ${q.sehat}%${keluhan(q).length?' ⚠️':''}`:''}</summary>${isi}</details></div>`:''}
+ return isi?`<div class="card"><details ${gameBuka?'open':''} ontoggle="gameBuka=this.open"><summary><b>🎮 Bertani virtual</b>${q?` · ❤️ ${q.sehat}%${keluhan(q).length?' ⚠️':''}`:''}</summary>${isi}</details></div>`:''}
 $('p').addEventListener('click',e=>{const t=e.target.closest('[data-game]');if(!t)return;const k=t.dataset.game;
  const q=TEBAK.find(v=>v.k===k);if(q){const teks=$('isi_'+k).value,n=k==='tebak'?+teks.replace(',','.'):+teks.replace(/\D/g,'');if(!(n>0))return;if(!t.dataset.yakin){t.dataset.yakin=1;t.textContent='Kunci '+q.tulis(n)+'?';return}return aksiGame({petak:sel,aksi:k,[q.nilai]:n},'')}
  const[a,b]=pos(sel);scrollTo({top:0,behavior:'smooth'});c.scrollIntoView({behavior:'smooth'});
