@@ -110,6 +110,7 @@ figure{flex-basis:86%}
 .bahan button{width:auto;height:28px;min-height:0;margin:0;padding:0;border:0;background:none;color:#d93636}
 .dua{display:flex;gap:6px}.rt{flex:1;margin-top:8px;padding:8px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);color:inherit;font:inherit;font-weight:700}
 #pesan,#contoh{width:100%;box-sizing:border-box;margin-top:8px;padding:8px;font:inherit;font-size:16px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:inherit}
+.hasil{display:block;max-width:100%;max-height:60vh;margin:8px auto 0;border-radius:12px}a.rt{display:block;text-align:center;text-decoration:none;box-sizing:border-box}.sibuk [data-media]{opacity:.5}
 </style></head><body><main><canvas id="c" role="img" aria-label="Sembilan petak ladang bawang, ketuk untuk melihat detail"></canvas><nav id="tabs"><button>🌾 Detail Petak</button><button>📋 Aktivitas</button><button id="tm"></button></nav><div id="p"></div></main><div id="lb" role="dialog" aria-label="Foto progres"><small id="lbt"></small><img id="lbi" alt="Foto progres ladang"><div><button id="lbp">‹ Sebelumnya</button><button id="lbx">Tutup</button><button id="lbn">Berikutnya ›</button></div></div>
 <script>
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d');
@@ -720,6 +721,55 @@ $('p').addEventListener('click',async e=>{const t=e.target.closest('[data-kirim]
   try{navigator.clipboard.writeText(teks).catch(()=>{})}catch(_){}
   await navigator.share({files:[berkas],text:teks})
  }catch(x){if(x.name!=='AbortError')t.textContent='Gagal, ketuk sekali lagi'}});
+/* ---------- video timelapse dan kartu cerita (tanpa link, nama, atau angka uang) ---------- */
+let media=null,mediaSibuk='',mediaBuka=false;
+const KW=1080,KH=1920;
+const fotoMusim=o=>{const f=o.foto||[],kini=f.filter(q=>!q.musim);return (kini.length?kini:f.filter(q=>q.musim===f[f.length-1]?.musim)).slice(-30)};
+function kanvas(){const k=document.createElement('canvas');k.width=KW;k.height=KH;return [k,k.getContext('2d')]}
+function latarCerita(g){const w=g.createLinearGradient(0,0,0,KH);w.addColorStop(0,'#17594a');w.addColorStop(1,'#0c2f27');g.fillStyle=w;g.fillRect(0,0,KW,KH)}
+function tulis(g,teks,y,ukuran,warna){g.font=`700 ${ukuran}px system-ui`;g.textAlign='center';g.fillStyle=warna||'#fff';
+ let baris='';for(const k of String(teks).split(' ')){const coba=baris?baris+' '+k:k;if(baris&&g.measureText(coba).width>KW-140){g.fillText(baris,KW/2,y);y+=ukuran*1.3;baris=k}else baris=coba}g.fillText(baris,KW/2,y);return y}
+function gambarMuat(g,im,x,y,w,h,zoom){const sk=Math.min(w/im.width,h/im.height)*(zoom||1),l=im.width*sk,t=im.height*sk;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.drawImage(im,x+(w-l)/2,y+(h-t)/2,l,t);g.restore()}
+const muatGambar=src=>new Promise((ok,gagal)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=gagal;im.src=src});
+function kalimatTani(o){const h=hariKe(o),d=basah()?['Hujan turun, saluran air kami jaga.','Tanah basah, daunnya kami cek satu-satu.']
+ :h<15?['Tunas kecilnya sudah mulai menyapa.','Pelan-pelan akarnya makin kuat.']:h<35?['Daunnya makin hijau dan tinggi.','Hari ini kebunnya segar sekali.']:['Umbinya mulai gemuk, sabar ya.','Panen sudah makin dekat.'];
+ return d[new Date().getDate()%d.length]}
+function simpanMedia(blob,nama){if(media)URL.revokeObjectURL(media.url);media={petak:sel,url:URL.createObjectURL(blob),file:new File([blob],nama,{type:blob.type})}}
+async function buatKartu(o){const [k,g]=kanvas();latarCerita(g);const h=hariKe(o),sisa=(o.lama||60)-h;
+ tulis(g,'Kebun Bawang 🌱',170,56,'#bfe8c9');tulis(g,'Hari ke-'+h,330,150);
+ gambarMuat(g,c,40,430,1000,1000);
+ const y=tulis(g,'👨‍🌾 “'+kalimatTani(o)+'”',1560,52);tulis(g,sisa>0?sisa+' hari lagi panen':'Waktunya panen 🎉',y+140,46,'#ffd13f');
+ simpanMedia(await new Promise(ok=>k.toBlob(ok,'image/png')),'cerita-petak-'+(sel+1)+'.png')}
+async function buatVideo(o,lapor){
+ const tipe=window.MediaRecorder&&['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+ const [k,g]=kanvas();if(!tipe||!k.captureStream)throw new Error('HP atau browser ini belum bisa membuat video');
+ const slide=[];for(const f of fotoMusim(o)){lapor('Memuat foto '+(slide.length+1)+'…');
+  if(!cache[f.id]){const j=await(await fetch('/api/foto?id='+encodeURIComponent(f.id)+'&kode='+encodeURIComponent(KODE),{headers:auth()})).json();if(!j.data)continue;cache[f.id]=j.data}
+  slide.push({f,im:await muatGambar(cache[f.id])})}
+ if(!slide.length)throw new Error('Belum ada foto untuk dibuat video');
+ const LAMA=1.6,total=2+slide.length*LAMA+2.5;
+ const gambar_=t=>{latarCerita(g);
+  if(t<2){tulis(g,'Dari bibit',860,110);tulis(g,'sampai panen 🌱',1000,110);return}
+  const i=Math.floor((t-2)/LAMA);
+  if(i>=slide.length){const sisa=(o.lama||60)-hariKe(o),selesai=!fotoMusim(o).some(f=>!f.musim);tulis(g,selesai?'Panen! 🎉':sisa>0?sisa+' hari lagi panen':'Siap panen 🎉',940,100,'#ffd13f');return}
+  const {f,im}=slide[i],u=(t-2)/LAMA-i;g.globalAlpha=Math.min(1,u*5);gambarMuat(g,im,0,260,KW,1360,1+u*.07);g.globalAlpha=1;
+  tulis(g,'Hari ke-'+String(f.h).replace(/\D/g,''),170,100);tulis(g,f.cat||'',1720,46);
+  g.fillStyle='#ffd13f';g.fillRect(0,KH-14,KW*(i+u)/slide.length,14)};
+ gambar_(0);const aliran=k.captureStream(30),rek=new MediaRecorder(aliran,{mimeType:tipe,videoBitsPerSecond:5e6}),potong=[];
+ rek.ondataavailable=e=>e.data.size&&potong.push(e.data);const selesai=new Promise(ok=>rek.onstop=ok);rek.start();
+ await new Promise(ok=>{const mulai=performance.now(),jalan=()=>{const t=(performance.now()-mulai)/1000;if(t>=total)return ok();gambar_(t);lapor('Merekam video '+Math.round(t/total*100)+'%. Jangan tutup layar.');requestAnimationFrame(jalan)};jalan()});
+ rek.stop();await selesai;const jenis=tipe.split(';')[0];
+ simpanMedia(new Blob(potong,{type:jenis}),'timelapse-petak-'+(sel+1)+'.'+(jenis.includes('mp4')?'mp4':'webm'))}
+function kartuMedia(o){if(o.pemilik===undefined||(!fotoMusim(o).length&&!o.tanam))return '';const m=media&&media.petak===sel?media:null;
+ return `<div class="card"><details ${mediaBuka?'open':''} ontoggle="mediaBuka=this.open"><summary><b>🎬 Video dan kartu cerita</b></summary><div class="dua">`
+ +(fotoMusim(o).length?'<button class="rt" data-media="video">🎞️ Buat video</button>':'')+(o.tanam&&hariKe(o)>=0?'<button class="rt" data-media="kartu">🖼️ Buat kartu</button>':'')+`</div><small class="ket" id="mstat">${esc(mediaSibuk)}</small>`
+ +(m?(m.file.type.startsWith('video')?`<video class="hasil" src="${m.url}" controls playsinline muted></video>`:`<img class="hasil" src="${m.url}" alt="Kartu cerita">`)
+  +`<div class="dua"><button class="rt" data-media="bagi">📤 Bagikan</button><a class="rt" href="${m.url}" download="${m.file.name}">⬇️ Simpan</a></div>`:'')+'</details></div>'}
+$('p').addEventListener('click',async e=>{const t=e.target.closest('[data-media]');if(!t)return;const jenis=t.dataset.media,lapor=x=>{mediaSibuk=x;const el=$('mstat');if(el)el.textContent=x};
+ if(jenis==='bagi'){try{if(!navigator.canShare||!navigator.canShare({files:[media.file]}))return lapor('HP ini tidak bisa membagikan langsung. Ketuk Simpan, lalu unggah sendiri.');await navigator.share({files:[media.file]})}catch(x){if(x.name!=='AbortError')lapor('Gagal membagikan. Ketuk Simpan.')}return}
+ if(t.disabled||e.target.closest('.sibuk'))return;const kotak=t.closest('details');if(kotak.classList.contains('sibuk'))return;kotak.classList.add('sibuk');
+ try{if(jenis==='video')await buatVideo(data[sel],lapor);else await buatKartu(data[sel]);mediaSibuk=''}catch(x){mediaSibuk=x.message||'Gagal membuat, coba lagi'}
+ kotak.classList.remove('sibuk');render()});
 function ringkas(){
  const semua=data.map((o,i)=>({o,i,h:hariKe(o),p:prog(o)})),aktif=semua.filter(q=>q.o.tanam).map(q=>({...q,sisa:Math.max(0,(q.o.lama||60)-q.h)})).sort((a,b)=>a.sisa-b.sisa);
  /* tugas hari ini: petak dengan tugas sama digabung jadi satu baris */
@@ -796,7 +846,7 @@ function render(){const o=data[sel]||{};let h=contoh?'<div class="card">Mode con
  if(DIADMIN&&ADM&&!tab&&!massal&&o.pemilik&&o.tanam&&!edit)h+=`<button id="cp">${lapor===sel?'Batal':'🧺 Catat panen'}</button>`;
  if(!tab&&!(DIADMIN&&ADM)&&(info.wa||UJI))h+=`<a class="tanya" target="_blank" rel="noopener" href="https://wa.me/${info.wa}?text=${encodeURIComponent('Halo, saya mau tanya soal Petak '+(sel+1)+'.')}">💬 Tanya pengelola</a>`;
  if(tab)h+=ringkas();else if(massal&&DIADMIN&&ADM)h+=formMassal();else if(edit){const jenis=o.milik==='sendiri'?'sendiri':o.porsi==100?'investor':'bagi';h+='<div class="card form edit"><label>Kepemilikan<select id="f_jenis">'+[['bagi','Bagi hasil'],['investor','100% investor'],['sendiri','100% pengelola (milik sendiri)']].map(([k,l])=>`<option value="${k}"${k===jenis?' selected':''}>${l}</option>`).join('')+'</select></label>'+F.filter(q=>!SERING.includes(q[0])).map(([k,l,t])=>`<label>${({pemilik:'Pemilik',ket:'Catatan',tanam:'Tgl tanam'})[k]||l}<input id="f_${k}" type="${t}" value="${esc(o[k])}"></label>`).join('')+'<button id="ok">Simpan</button></div>'}
- else h+=lapor===sel?formPanen(o):(DIADMIN&&ADM?kartuKirim(o):'')+kabarKebun(o)+detail(o)+(DIADMIN&&ADM?kartuPupuk(o):'');
+ else h+=lapor===sel?formPanen(o):(DIADMIN&&ADM?kartuKirim(o):'')+kabarKebun(o)+kartuMedia(o)+detail(o)+(DIADMIN&&ADM?kartuPupuk(o):'');
  if(ADM&&o.kode&&!tab)h+=`<div class="card"><small>Tautan investor: <b>${location.origin}/?kode=${esc(o.kode)}</b></small></div>`;
  if(DIADMIN&&!ADM&&!contoh)h='<div class="card"><input id="pw" type="password" placeholder="Password admin"><button id="in">Masuk admin</button></div>'+h;
  if(info.cuaca)h+='<small>Cuaca: <a href="https://api.met.no" target="_blank" rel="noopener">MET Norway</a> (CC BY 4.0)</small>';
