@@ -16,6 +16,8 @@ export async function onRequestGet({ request, env }) {
     const d = await baca(env, 'doa:' + i, 'null');
     return [i, d && d.kode === (petak[i].kode || '') ? d.teks : ''];
   }));
+  // kalimat bawaan buatan admin, hanya untuk admin dan investor
+  if (isi.length) isi.push(['bawaan', (await env.DATA.get('doa:bawaan')) || '']);
   return res(Object.fromEntries(isi.filter(([, t]) => t)));
 }
 export async function onRequestPost({ request, env }) {
@@ -23,6 +25,13 @@ export async function onRequestPost({ request, env }) {
   if (t.length > 1000) return res({ error: 'too large' }, 413);
   let d;
   try { d = JSON.parse(t); } catch { return res({ error: 'bad json' }, 400); }
+  if (d && 'bawaan' in d) { // dari Pengaturan massal
+    if (!isAdmin(request, env)) return res({ error: 'unauthorized' }, 401);
+    const bawaan = String(d.bawaan || '').trim().slice(0, 80); // kosong = kalimat asli aplikasi
+    if (bawaan) await env.DATA.put('doa:bawaan', bawaan);
+    else await env.DATA.delete('doa:bawaan');
+    return res({ teks: bawaan });
+  }
   const petak = await baca(env, 'petak', '[]');
   if (!d || !boleh(request, env, petak).includes(d.petak)) return res({ error: 'unauthorized' }, 401);
   const teks = String(d.teks || '').trim().slice(0, 80); // kosong = kembali ke kalimat bawaan
