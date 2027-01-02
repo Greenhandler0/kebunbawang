@@ -34,6 +34,7 @@ svg text{fill:var(--ac)}svg circle:first-child[stroke]{stroke:var(--tr)}
 #tabs #tm{width:44px;flex:none}
 .grid.kecil{gap:6px}.kecil .st{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:12px}.kecil .st i{font-size:17px}.kecil .st b{font-size:14px;display:block}.kecil .st small{font-size:11px}
 .card.daftar{padding:2px 10px}
+.menu{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:8px}.menu button{position:relative;width:auto;margin:0;padding:8px 2px;font-size:11.5px;border-radius:14px;border:1px solid var(--ln);background:var(--sf);color:inherit}.menu button span{display:block;font-size:22px;line-height:1.4}.menu button[aria-expanded=true]{background:#17594a;color:#fff}.menu i{position:absolute;top:4px;right:6px;min-width:15px;border-radius:99px;background:#d64545;color:#fff;font:700 11px/15px system-ui}.panel>.card>details{border:0;margin:0;padding:0}.panel>.card>details>summary{display:none}
 .kosong{text-align:center;background:var(--soft);border-radius:12px;padding:14px 12px;margin:8px 0}.kosong i{display:block;font-style:normal;font-size:34px}.kosong b{display:block;color:var(--ac)}.kosong small{display:block;color:var(--mu)}
 details{border-top:1px solid var(--ln);padding:6px 0;margin-top:6px}summary{cursor:pointer}details figure{margin:8px 0}
 body{font-size:15px;-webkit-tap-highlight-color:transparent}
@@ -887,6 +888,13 @@ async function rekamSekali(kv,bingkai,total,tipe,lapor,fps){
   if(rek.state!=='inactive')rek.stop();await Promise.race([selesai,new Promise(ok=>setTimeout(ok,5000))]);
   const blob=new Blob(potong);if(rusak||blob.size<10000)throw rusak||new Error('hasil rekaman kosong');return blob
  }finally{aliran.getTracks().forEach(t=>t.stop())}}
+/* layar admin: satu baris ikon seperti aplikasi HP, hanya satu panel terbuka */
+let menuBuka='';
+function menuAdmin(o){const awas=HAMA[o.hama]||(o.tanam&&hariKe(o)<(o.lama||60)&&(basah()||+info.lembap>=85));
+ const m=[['kabari','📣','Kabari',kartuKirim(o)],['ucapan','💌','Ucapan',kartuPesan(o),pesanBaru(sel)?'•':''],['kebun','🔔','Kebun',kabarKebun(o),awas?'!':''],['tani','🎮','Bertani',kartuGame(o)],['video','🎬','Video',kartuMedia(o)]].filter(q=>q[3]);
+ if(!m.length)return '';const p=m.find(q=>q[0]===menuBuka);
+ return `<div class="menu">${m.map(([k,ikon,nama,,tanda])=>`<button data-menu="${k}" aria-expanded="${k===menuBuka}"><span>${ikon}</span>${nama}${tanda?`<i>${tanda}</i>`:''}</button>`).join('')}</div>`+(p?`<div class="panel">${p[3].replace('<details ','<details open ')}</div>`:'')}
+$('p').addEventListener('click',e=>{const t=e.target.closest('[data-menu]');if(!t)return;menuBuka=menuBuka===t.dataset.menu?'':t.dataset.menu;render()});
 function kartuMedia(o){if(o.pemilik===undefined||(!fotoMusim(o).length&&!o.tanam))return '';const m=media&&media.petak===sel?media:null;
  return `<div class="card"><details ${mediaBuka?'open':''} ontoggle="mediaBuka=this.open"><summary><b>🎬 Video dan kartu cerita</b></summary>`
  +isianDoa(o)+'<div class="opsi-baris"><small>Tampilkan:</small>'+[['nama','👤 Nama'],['uang','💰 Penghasilan'],['ucapan','🤲 Ucapan']].map(([k,l])=>`<label class="opsi"><input type="checkbox" data-opsi="${k}" ${mediaOpsi[k]?'checked':''}> ${l}</label>`).join('')+`</div><div class="dua">`
@@ -896,7 +904,7 @@ function kartuMedia(o){if(o.pemilik===undefined||(!fotoMusim(o).length&&!o.tanam
 $('p').addEventListener('change',e=>{const k=e.target.dataset.opsi;if(k)mediaOpsi[k]=e.target.checked});
 $('p').addEventListener('click',async e=>{const t=e.target.closest('[data-media]');if(!t)return;const jenis=t.dataset.media,lapor=x=>{mediaSibuk=x;const el=$('mstat');if(el)el.textContent=x};
  if(jenis==='bagi'){try{if(!navigator.canShare||!navigator.canShare({files:[media.file]}))return lapor('HP ini tidak bisa membagikan langsung. Ketuk Simpan, lalu unggah sendiri.');await navigator.share({files:[media.file]})}catch(x){if(x.name!=='AbortError')lapor('Gagal membagikan. Ketuk Simpan.')}return}
- if(t.disabled||e.target.closest('.sibuk'))return;const kotak=t.closest('details');if(kotak.classList.contains('sibuk'))return;kotak.classList.add('sibuk');
+ if(t.disabled||merekam||e.target.closest('.sibuk'))return;const kotak=t.closest('details');if(kotak.classList.contains('sibuk'))return;kotak.classList.add('sibuk');
  try{if(jenis==='video')await buatVideo(data[sel],lapor);else await buatKartu(data[sel]);mediaSibuk=''}catch(x){mediaSibuk=x.message||'Gagal membuat, coba lagi'}
  kotak.classList.remove('sibuk');render()});
 /* ---------- pesan semangat dari investor ---------- */
@@ -1074,7 +1082,7 @@ function render(){const o=data[sel]||{};let h=contoh?'<div class="card">Mode con
  if(DIADMIN&&ADM&&!tab&&!massal&&o.pemilik&&o.tanam&&!edit)h+=`<button id="cp">${lapor===sel?'Batal':'🧺 Catat panen'}</button>`;
  if(!tab&&!(DIADMIN&&ADM)&&(info.wa||UJI))h+=`<a class="tanya" target="_blank" rel="noopener" href="https://wa.me/${info.wa}?text=${encodeURIComponent('Halo, saya mau tanya soal Petak '+(sel+1)+'.')}">💬 Tanya pengelola</a>`;
  if(tab)h+=ringkas();else if(massal&&DIADMIN&&ADM)h+=formMassal();else if(edit){const jenis=o.milik==='sendiri'?'sendiri':o.porsi==100?'investor':'bagi';h+='<div class="card form edit"><label>Kepemilikan<select id="f_jenis">'+[['bagi','Bagi hasil'],['investor','100% investor'],['sendiri','100% pengelola (milik sendiri)']].map(([k,l])=>`<option value="${k}"${k===jenis?' selected':''}>${l}</option>`).join('')+'</select></label>'+F.filter(q=>!SERING.includes(q[0])).map(([k,l,t])=>`<label>${({pemilik:'Pemilik',ket:'Catatan',tanam:'Tgl tanam'})[k]||l}<input id="f_${k}" type="${t}" value="${esc(o[k])}"></label>`).join('')+'<button id="ok">Simpan</button></div>'}
- else h+=lapor===sel?formPanen(o):(DIADMIN&&ADM?kartuKirim(o):'')+kartuPesan(o)+kabarKebun(o)+kartuGame(o)+kartuMedia(o)+detail(o)+(DIADMIN&&ADM?kartuPupuk(o):'');
+ else h+=lapor===sel?formPanen(o):(DIADMIN&&ADM?menuAdmin(o):kartuPesan(o)+kabarKebun(o)+kartuGame(o)+kartuMedia(o))+detail(o)+(DIADMIN&&ADM?kartuPupuk(o):'');
  if(ADM&&o.kode&&!tab)h+=`<div class="card"><small>Tautan investor: <b>${location.origin}/?kode=${esc(o.kode)}</b></small></div>`;
  if(DIADMIN&&!ADM&&!contoh)h='<div class="card"><input id="pw" type="password" placeholder="Password admin"><button id="in">Masuk admin</button></div>'+h;
  if(info.cuaca)h+='<small>Cuaca: <a href="https://api.met.no" target="_blank" rel="noopener">MET Norway</a> (CC BY 4.0)</small>';
