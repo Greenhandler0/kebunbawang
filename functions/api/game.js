@@ -39,9 +39,10 @@ export async function onRequestPost({ request, env }) {
     const umur = Math.floor((Date.now() - new Date(o.tanam + 'T00:00+07:00')) / 864e5);
     if (!(kg > 0 && kg < 100000) || g.tebak[siapa] || umur >= (o.lama || 60) - 7) return res({ error: 'tebakan ditutup' }, 400);
     g.tebak[siapa] = kg;
-  } else if (!adm && ['kunjung', 'siram', 'ulat'].includes(d.aksi)) {
+  } else if (!adm && ['kunjung', 'siram', 'hujan', 'pupuk', 'semprot', 'ulat', 'gulma'].includes(d.aksi)) {
     const k = d.aksi === 'kunjung' ? 'hari' : d.aksi;
-    if (!g[k].includes(hariIni)) g[k].push(hariIni);
+    g.rawat ||= hariIni; // sejak hari ini tanaman di permainan perlu dirawat
+    if (!(g[k] ||= []).includes(hariIni)) g[k].push(hariIni);
   } else return res({ error: 'aksi tidak dikenal' }, 400);
   await env.DATA.put('game', JSON.stringify(semua));
   return res(await lihat(request, env));

@@ -206,7 +206,7 @@ let info={hujan:false,cuaca:false,wa:''},jamCek=0,jamMalam=false,balon=null;
 function malam(){if(UJI&&UJI.malam!=null)return UJI.malam;
  if(Date.now()-jamCek>30000){jamCek=Date.now();const[j,m]=new Date().toLocaleTimeString('en-GB',{timeZone:ZONA,hourCycle:'h23'}).split(':').map(Number),t=j+m/60;jamMalam=t>=18||t<5.5}return jamMalam}
 const basah=()=>UJI&&UJI.hujan!=null?UJI.hujan:info.hujan;
-function muatInfo(){fetch('/api/info').then(r=>r.ok?r.json():null).then(d=>{if(!d)return;const ubah=d.wa!==info.wa||d.cuaca!==info.cuaca||d.hujan!==info.hujan;info=d;if(ubah&&data.length&&!edit&&lapor<0)render()}).catch(()=>{})}
+function muatInfo(){fetch('/api/info').then(r=>r.ok?r.json():null).then(d=>{if(!d)return;const ubah=d.wa!==info.wa||d.cuaca!==info.cuaca||d.hujan!==info.hujan;info=d;cekHujan();if(ubah&&data.length&&!edit&&lapor<0)render()}).catch(()=>{})}
 function hujanTurun(t){x.fillStyle='#33415522';x.fillRect(-500,-500,1400,1300);for(let i=0;i<170;i++){const a=acak(i+900)*460-50,b=(acak(i+500)*330+t*230)%330-20;L([[a,b],[a-3,b+9]],'#e3f2ffb0',1)}}
 function suasanaMalam(t){x.fillStyle='#08103899';x.fillRect(-500,-500,1400,1300);
  if(!basah()){E(262,26,12,12,'#f4f1d0');E(267,22,10,10,'#1c2a55');for(let i=0;i<40;i++)E(acak(i+40)*350+5,acak(i+80)*55,.8,.8,`rgba(255,255,255,${.4+.5*Math.abs(Math.sin(t+i))})`)}
@@ -431,13 +431,15 @@ function gambar(ms){const t=ms/1000,d=devicePixelRatio||1,w=c.clientWidth,h=c.cl
  langit(t);
  for(let i=0;i<3&&!malam()&&!basah();i++){const a=(t*18+i*16)%420-30,b=42+i*5+Math.sin(t*2+i)*3,f=Math.sin(t*9+i)*3;L([[a-5,b-f],[a,b],[a+5,b-f]],'#43606b',1.2)}
  latar(t);P([[6,148],[180,48],[354,148],[180,248]],'#8fcf55');P([[6,148],[180,248],[180,262],[6,162]],'#a96b3f');P([[180,248],[354,148],[354,162],[180,262]],'#8a5232');
- for(let n=0;n<9;n++){const o=data[n]||{},[a,b]=pos(n),k=tahap(o),p=prog(o);
+ const rw=rawatTampil();
+ for(let n=0;n<9;n++){const o=data[n]||{},[a,b]=pos(n),k=tahap(o),p=prog(o),q=n===sel?rw:null;
   P([[a-50,b],[a,b+29],[a,b+34],[a-50,b+5]],'#8c5635');P([[a,b+29],[a+50,b],[a+50,b+5],[a,b+34]],'#74442a');
   P([[a,b-29],[a+50,b],[a,b+29],[a-50,b]],n==sel?'#ffd13f':'#b57a4a');P([[a,b-25],[a+43,b],[a,b+25],[a-43,b]],k>1?'#7d4c2f':'#9c643e');tanah(a,b,n);
   const gy=Date.now()<GOYANG[n]?Math.sin(t*22)*4*(GOYANG[n]-Date.now())/1600:0;
   for(let i=0;i<3;i++){L([[a-32+i*11,b-6+i*6.4+0],[a-1+i*11,b-24+i*6.4]],'#0002',2);
-   if(k)for(let j=0;j<4;j++){const px=a-27+i*12+j*9,py=b-3+i*7-j*5.2,r=1.5+p/40,tg=3+Math.min(p,70)/7,sw=Math.sin(t*2+j+n)+gy*(j%2?1:-.7);
-    E(px+gy*.4,py,r,r*1.2,'#a3306f');if(k>1||p>5){const f=k==4?'#c7b13c':'#2f8f3b';L([[px-3+sw,py-tg],[px,py-1],[px+sw,py-tg-3]],f,1.3);L([[px,py-1],[px+4+sw,py-tg]],f,1.3)}}}
+   if(k)for(let j=0;j<4;j++){const px=a-27+i*12+j*9,py=b-3+i*7-j*5.2,r=(1.5+p/40)*(q?.nutrisi?.75:1),tg=(3+Math.min(p,70)/7)*(q?.layu?.5:q?.haus?.8:1),sw=q?.layu?(j%2?4:-4):Math.sin(t*2+j+n)+gy*(j%2?1:-.7);
+    E(px+gy*.4,py,r,r*1.2,'#a3306f');if(k>1||p>5){const f=q?.layu?'#96793a':q?.nutrisi?'#d8d23f':k==4?'#c7b13c':'#2f8f3b';L([[px-3+sw,py-tg],[px,py-1],[px+sw,py-tg-3]],f,1.3);L([[px,py-1],[px+4+sw,py-tg]],f,1.3)}}}
+  if(q)gambarSakit(q,a,b,t);
   E(a,b-27,8,8,n==sel?'#ffd13f':'#fff');S(n+1,a,b-24,9)}
  if(Date.now()>gantiPetak&&!((data[acakPetak]||{}).aksi||jadwalKini())){gantiPetak=Date.now()+8000+Math.random()*7000;const lain=[0,1,2,3,4,5,6,7,8].filter(n=>n!==sel&&n!==acakPetak);acakPetak=lain[Math.floor(Math.random()*lain.length)]}
  [sel,acakPetak].forEach((n,i)=>{const o=data[n]||{},[a,b]=pos(n);petaniLadang(i,a+(i?15:-17),b+(i?5:-5),tahap(o),t,o.aksi)})
@@ -805,9 +807,13 @@ function layar(g,o,a){latarCerita(g);const t=a.t||0,lama=o.lama||60,asli=a.uang?
 function adeganLadang(o,t,alpha){const h=hariKe(o),sisa=(o.lama||60)-h,ada=!o.arsip&&o.tanam&&h>=0;
  return{t,alpha,ladang:true,gambar:c,uang:true,judul:ada?'Hari ke-'+h:'Panen selesai',sub:'Petak '+(sel+1),
   kalimat:'👨‍🌾 “'+(ada?kalimatTani(o):'Terima kasih sudah menemani sampai panen.')+'”',kaki:!ada?'Sampai musim berikutnya 🎉':sisa>0?sisa+' hari lagi panen':'Waktunya panen 🎉',hari:ada?h:o.lama||60}}
-async function buatKartu(o){const [k,g]=kanvas();layar(g,o,adeganLadang(o,0,1));
+// selama video atau kartu dibuat, efek permainan disembunyikan dari ladang
+let merekam=0;
+const tanpaPermainan=async f=>{merekam++;await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));try{return await f()}finally{merekam--}};
+const buatKartu=o=>tanpaPermainan(()=>rekamKartu(o)),buatVideo=(o,lapor)=>tanpaPermainan(()=>rekamVideo(o,lapor));
+async function rekamKartu(o){const [k,g]=kanvas();layar(g,o,adeganLadang(o,0,1));
  simpanMedia(await new Promise(ok=>k.toBlob(ok,'image/png')),'cerita-petak-'+(sel+1)+'.png')}
-async function buatVideo(o,lapor){
+async function rekamVideo(o,lapor){
  const tipe=window.MediaRecorder&&['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
  const [k,g]=kanvas();if(!tipe||!k.captureStream)throw new Error('HP atau browser ini belum bisa membuat video');
  const slide=[];for(const f of fotoMusim(o)){lapor('Memuat foto '+(slide.length+1)+'…');
@@ -876,9 +882,42 @@ let game={},gameSiap=false,gameBuka=false,gamePesan='',efek=null,ulatMain=null;
 const wib=(mundur=0)=>new Date(Date.now()+7*36e5-mundur*864e5).toISOString().slice(0,10);
 const tamu=o=>!(DIADMIN&&ADM)&&!!KODE&&o.kode===KODE;
 const gameApi=body=>fetch('/api/game?kode='+encodeURIComponent(KODE),{headers:auth(),...(body&&{method:'POST',body:JSON.stringify(body)})}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{game=d;gameSiap=true});
-function muatGame(){if(contoh||(!ADM&&!KODE))return;gameApi().then(()=>Promise.all(data.map((o,i)=>tamu(o)&&o.tanam&&!game[i]?.[o.tanam]?.hari.includes(wib())?gameApi({petak:i,aksi:'kunjung'}):0))).then(render).catch(()=>{})}
+function muatGame(){if(contoh||(!ADM&&!KODE))return;gameApi().then(()=>Promise.all(data.map((o,i)=>tamu(o)&&o.tanam&&(!game[i]?.[o.tanam]?.hari.includes(wib())||!game[i][o.tanam].rawat)?gameApi({petak:i,aksi:'kunjung'}):0))).then(()=>{render();cekHujan()}).catch(()=>{})}
 setTimeout(muatGame,1600);
 function aksiGame(body,pesan){gameApi(body).then(()=>{gamePesan=pesan;render()}).catch(()=>{gamePesan='Gagal menyimpan, coba lagi';render()})}
+// Tanaman di permainan: kondisinya dihitung dari perawatan, umur, jadwal pupuk, dan cuaca hari ini.
+// Ini hanya permainan; laporan kebun asli tetap dari admin (kabar kebun).
+const selisih=d=>Math.round((Date.parse(wib())-Date.parse(d))/864e5);
+function kondisi(n){const o=data[n],g=game[n]?.[o?.tanam];if(!g?.rawat)return null;
+ const h=hariKe(o),lama=o.lama||60;if(h<0||h>=lama)return null;
+ const sejak=(...k)=>selisih([g.rawat,...k.flatMap(q=>g[q]||[])].sort().pop());
+ const hujan=basah(),panas=+info.suhu>=30,jam=(new Date().getUTCHours()+7)%24;
+ const air=hujan?0:sejak('siram','hujan'),layu=air>=2||(panas&&air>=1&&jam>=11),haus=!layu&&air>=1;
+ const due=PUPUK_HST.filter(d=>d<=h).map(d=>new Date(Date.parse(o.tanam)+d*864e5).toISOString().slice(0,10)).pop();
+ const nutrisi=!!due&&due>=g.rawat&&!(g.pupuk||[]).some(d=>d>=due);
+ // semprot dihentikan 7 hari sebelum panen, jadi hama permainan juga berhenti muncul
+ const masa=h<=lama-7,ulat=masa&&sejak('semprot','ulat')>=3,jamur=masa&&sejak('semprot')>=(hujan||+info.lembap>=85?3:4);
+ const gulma=sejak('gulma')>=(hujan?3:4);
+ const sehat=Math.max(0,100-(layu?35:haus?10:0)-(nutrisi?20:0)-(ulat?20:0)-(jamur?15:0)-(gulma?10:0));
+ return{haus,layu,nutrisi,ulat,jamur,gulma,sehat,hujan,panas,masa}}
+// hanya untuk petak sendiri, saat panel permainan terbuka, dan tidak ikut terekam ke video atau kartu
+const rawatTampil=()=>gameBuka&&!merekam&&!tab&&data[sel]?.tanam&&tamu(data[sel])?kondisi(sel):null;
+const keluhan=q=>[q.layu&&'🥀 Layu, kurang air',q.haus&&'💧 Mulai haus',q.nutrisi&&'🍂 Kurang nutrisi',q.ulat&&'🐛 Diserang ulat',q.jamur&&'🍄 Diserang jamur',q.gulma&&'🌿 Banyak gulma'].filter(Boolean);
+function gambarSakit(q,a,b,t){for(let i=0;i<9;i++){const px=a-24+(i%3)*14+(i/3|0)*10,py=b-2+(i%3)*8-(i/3|0)*7;
+  if(q.gulma){const s=Math.sin(t*2+i);L([[px+6,py+3],[px+3+s,py-4]],'#7fd12c',1.4);L([[px+6,py+3],[px+7+s,py-6]],'#5fae1e',1.4);L([[px+6,py+3],[px+11+s,py-3]],'#7fd12c',1.4)}
+  if(q.jamur&&i%2===0){E(px+1,py-7,2.2,1.8,'#e9e4f2');E(px+2,py-7,.9,.8,'#7b4f9e')}
+  if(q.ulat&&i%3===1){const d=Math.sin(t*4+i)*2;for(let j=0;j<3;j++)E(px+j*2.6+d,py-5+Math.sin(t*8+j),2,2,j===2?'#3d7a1f':'#8bd13f')}}
+ if(q.layu)S('🥀',a+30,b-8,11);else if(q.haus)S('💧',a+30,b-8+Math.sin(t*3)*2,10)}
+function cekHujan(){if(!gameSiap||!basah())return;data.forEach((o,i)=>{if(tamu(o)&&o.tanam&&!game[i]?.[o.tanam]?.hujan?.includes(wib()))gameApi({petak:i,aksi:'hujan'}).then(render).catch(()=>{})})}
+function rawatKartu(o){if(!tamu(o)||!o.tanam)return '';const g=game[sel]?.[o.tanam]||{},q=kondisi(sel),sudah=k=>g[k]?.includes(wib());
+ if(!q)return '<small class="ket">'+(hariKe(o)>=(o.lama||60)?'Sudah masa panen, tanaman tidak perlu dirawat lagi 🎉':'Tanaman belum perlu dirawat.')+'</small>';
+ const b=(k,aktif,ya,tidak)=>`<button class="rt" data-game="${k}" ${aktif?'':'disabled'}>${aktif?ya:tidak}</button>`,sakit=keluhan(q);
+ const cuaca=q.hujan?'🌧️ Sedang hujan, tanaman tersiram sendiri. Jangan semprot dulu.':q.panas?`☀️ Panas ${Math.round(info.suhu)}°C, tanaman cepat haus.`:'';
+ return `<div class="r"><span>❤️ Kesehatan tanaman</span><b>${q.sehat}%</b></div><small class="ket">${sakit.join(' · ')||'🌱 Tanaman segar dan sehat'}${cuaca?'<br>'+cuaca:''}</small>`
+ +'<div class="dua">'+b('siram',!q.hujan&&!sudah('siram'),'💧 Siram',q.hujan?'🌧️ Disiram hujan':'✅ Sudah disiram')+b('pupuk',q.nutrisi,'🌾 Beri pupuk','✅ Nutrisi cukup')+'</div>'
+ +'<div class="dua">'+b('semprot',q.masa&&!q.hujan&&!sudah('semprot'),'🧴 Semprot',!q.masa?'⛔ Stop semprot':sudah('semprot')?'✅ Sudah disemprot':'🌧️ Tunggu reda')+b('ulat',q.ulat,'🐛 Usir ulat','✅ Bebas ulat')+'</div>'
+ +'<div class="dua">'+b('gulma',q.gulma,'🌿 Cabut gulma','✅ Bebas gulma')+'</div>'
+ +'<small class="ket">Ini kondisi permainan, bukan laporan kebun asli.</small>'}
 function lencana(o){const semua=Object.values(game[sel]||{}),gabung=k=>[...new Set(semua.flatMap(v=>v[k]||[]))].sort();
  let urut=0,maks=0,lalu=0;for(const d of gabung('hari')){const n=Date.parse(d)/864e5;urut=n-lalu===1?urut+1:1;lalu=n;maks=Math.max(maks,urut)}
  const jitu=(o.riwayat||[]).some(v=>{const t=game[sel]?.[v.tanam]?.tebak?.inv;return t&&Math.abs(t-v.kg)<=v.kg*.05});
@@ -892,21 +931,21 @@ function blokTebak(o){const saya=tamu(o)?'inv':'adm',nama={inv:o.pemilik||'Inves
  if(hariKe(o)>=(o.lama||60)-7)return s+'<small class="ket">Tebakan sudah ditutup menjelang panen.</small>';
  return s+'<div class="dua"><input id="tebakKg" class="pilih" inputmode="decimal" placeholder="Tebak hasil (kg)"><button class="rt" data-game="tebak">🎯 Tebak</button></div>'}
 function kartuGame(o){if(!gameSiap||!o.pemilik||!(tamu(o)||(DIADMIN&&ADM)))return '';const g=game[sel]?.[o.tanam]||{},hariIni=wib();
- const tombol=(k,l,sudah)=>`<button class="rt" data-game="${k}" ${sudah?'disabled':''}>${sudah?'✅ Besok lagi':l}</button>`;
- return `<div class="card"><details ${gameBuka?'open':''} ontoggle="gameBuka=this.open"><summary><b>🎮 Main di kebun</b> · 🏅 ${lencana(o).filter(q=>q[2]>=q[3]).length}/6</summary>`
- +(tamu(o)&&o.tanam?'<div class="dua">'+tombol('siram','💧 Siram',g.siram?.includes(hariIni))+tombol('ulat','🐛 Usir ulat',g.ulat?.includes(hariIni))+'</div>':'')
+ const q=tamu(o)&&o.tanam?kondisi(sel):null;
+ return `<div class="card"><details ${gameBuka?'open':''} ontoggle="gameBuka=this.open"><summary><b>🎮 Main di kebun</b> · 🏅 ${lencana(o).filter(q=>q[2]>=q[3]).length}/6${q&&keluhan(q).length?' · ⚠️ perlu dirawat':''}</summary>`
+ +rawatKartu(o)
  +(gamePesan?`<small class="ket">${gamePesan}</small>`:'')+blokTebak(o)
  +'<div class="lencana">'+lencana(o).map(([e,n,v,target])=>`<button data-info="${n}: ${Math.min(v,target)}/${target}" aria-label="${n}" class="${v>=target?'dapat':''}">${e}</button>`).join('')+'</div><small class="ket" id="infoLencana">Ketuk lencana untuk melihat namanya.</small></details></div>'}
 $('p').addEventListener('click',e=>{const t=e.target.closest('[data-info]');if(t)$('infoLencana').textContent=t.dataset.info});
 $('p').addEventListener('click',e=>{const t=e.target.closest('[data-game]');if(!t)return;const k=t.dataset.game;
  if(k==='tebak'){const kg=+$('tebakKg').value.replace(',','.');if(!(kg>0))return;if(!t.dataset.yakin){t.dataset.yakin=1;t.textContent='Kunci '+kg+' kg?';return}return aksiGame({petak:sel,aksi:'tebak',kg},'Tebakan terkunci 🔒')}
  const[a,b]=pos(sel);scrollTo({top:0,behavior:'smooth'});c.scrollIntoView({behavior:'smooth'});
- if(k==='siram'){efek={n:sel,sampai:Date.now()+4000};aksiGame({petak:sel,aksi:'siram'},'🌱 Tanamanmu segar lagi!')}
- else{ulatMain={n:sel,daftar:[[a-16,b-4],[a+14,b-10],[a+2,b+9]]};gamePesan='Ketuk 3 ulat di gambar!';render()}});
+ if(k==='ulat'||k==='gulma'){ulatMain={n:sel,k,daftar:[[a-16,b-4],[a+14,b-10],[a+2,b+9]]};gamePesan=`Ketuk 3 ${k} di gambar!`;render()}
+ else{efek={n:sel,sampai:Date.now()+4000};aksiGame({petak:sel,aksi:k},{siram:'🌱 Tanamanmu segar lagi!',pupuk:'🌾 Nutrisinya sudah tercukupi!',semprot:'🧴 Tanamanmu terlindungi!'}[k])}});
 c.addEventListener('click',e=>{if(!ulatMain)return;const q=c.getBoundingClientRect(),k=Math.min(q.width/360,q.height/330),x0=(e.clientX-q.left-(q.width-360*k)/2)/k,y0=(e.clientY-q.top-(q.height-330*k)/2)/k;
  ulatMain.daftar=ulatMain.daftar.filter(([a,b])=>Math.hypot(a-x0,b-y0)>14);
- if(!ulatMain.daftar.length){const n=ulatMain.n;ulatMain=null;efek={n,sampai:Date.now()+3000};aksiGame({petak:n,aksi:'ulat'},'🎉 Ulatnya kabur, tanamanmu aman!')}});
-function gambarGame(t){if(ulatMain)ulatMain.daftar.forEach(([a,b],i)=>{const d=Math.sin(t*4+i)*2;for(let j=0;j<4;j++)E(a+j*3.5+d,b+Math.sin(t*8+j)*1.2,3,3,j===3?'#3d7a1f':'#8bd13f');E(a+12+d,b-1,.9,.9,'#000')});
+ if(!ulatMain.daftar.length){const{n,k}=ulatMain;ulatMain=null;efek={n,sampai:Date.now()+3000};aksiGame({petak:n,aksi:k},k==='ulat'?'🎉 Ulatnya kabur, tanamanmu aman!':'🎉 Gulmanya bersih!')}});
+function gambarGame(t){if(ulatMain)ulatMain.daftar.forEach(([a,b],i)=>{const d=Math.sin(t*4+i)*2;if(ulatMain.k==='gulma'){E(a,b,9,6,'#ffffff55');for(let j=-2;j<=2;j++)L([[a,b+4],[a+j*4+d*.5,b-8+Math.abs(j)*2]],j%2?'#5fae1e':'#8ee03a',2);return}for(let j=0;j<4;j++)E(a+j*3.5+d,b+Math.sin(t*8+j)*1.2,3,3,j===3?'#3d7a1f':'#8bd13f');E(a+12+d,b-1,.9,.9,'#000')});
  if(efek&&Date.now()<efek.sampai){const[a,b]=pos(efek.n);for(let i=0;i<16;i++){const u=(t*1.3+i/16)%1;E(a-30+(i*17)%60,b-40+u*40,1.3,2.4,'#3bbcf0')}for(let i=0;i<4;i++){const u=(t*.7+i/4)%1;S(i%2?'✨':'💚',a-18+i*12,b-10-u*30,9)}}}
 function ringkas(){
  const semua=data.map((o,i)=>({o,i,h:hariKe(o),p:prog(o)})),aktif=semua.filter(q=>q.o.tanam).map(q=>({...q,sisa:Math.max(0,(q.o.lama||60)-q.h)})).sort((a,b)=>a.sisa-b.sisa);
