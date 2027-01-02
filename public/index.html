@@ -109,9 +109,9 @@ figure{flex-basis:86%}
 .bahan small{text-align:right;font-size:11.5px;overflow:hidden}.bahan.kepala{font-size:11px;font-weight:700;margin-top:8px}
 .bahan button{width:auto;height:28px;min-height:0;margin:0;padding:0;border:0;background:none;color:#d93636}
 .dua{display:flex;gap:6px}.rt{flex:1;margin-top:8px;padding:8px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);color:inherit;font:inherit;font-weight:700}
-#pesan,#contoh{width:100%;box-sizing:border-box;margin-top:8px;padding:8px;font:inherit;font-size:16px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:inherit}
+#pesan,#contoh,#isiDoa{width:100%;box-sizing:border-box;margin-top:8px;padding:8px;font:inherit;font-size:16px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:inherit}
 .hasil{display:block;max-width:100%;max-height:60vh;margin:8px auto 0;border-radius:12px}a.rt{display:block;text-align:center;text-decoration:none;box-sizing:border-box}.sibuk [data-media]{opacity:.5}
-.opsi-baris{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px}.opsi{display:flex;gap:5px;align-items:center;margin:0;font-size:13px}.opsi input{width:16px;height:16px;margin:0}
+.opsi-baris{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:8px}.opsi-baris>small{width:100%}.opsi{display:flex;gap:5px;align-items:center;margin:0;font-size:13px}.opsi input{width:16px;height:16px;margin:0}
 #album{position:fixed;inset:0;z-index:60;overflow:auto;background:var(--sf);padding:env(safe-area-inset-top,0) 14px 24px}#album .isi{max-width:520px;margin:0 auto}
 .lencana{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:8px}.lencana button{margin:0;padding:4px 0;font-size:18px;border:1px solid var(--ln);border-radius:9px;background:var(--sf);opacity:.4;width:auto}.lencana button.dapat{opacity:1;border-color:#f5b300;background:#f5b30022}
 [data-game]{padding:6px;margin-top:6px;font-size:13px}#tebakKg{margin:6px 0 0;padding:6px 10px;font-size:16px}
@@ -730,17 +730,35 @@ $('p').addEventListener('click',async e=>{const t=e.target.closest('[data-kirim]
  }catch(x){if(x.name!=='AbortError')t.textContent='Gagal, ketuk sekali lagi'}});
 /* ---------- video timelapse dan kartu cerita (tanpa link, nama, atau angka uang) ---------- */
 let media=null,mediaSibuk='',mediaBuka=false;
-const mediaOpsi={nama:true,uang:false};
+const mediaOpsi={nama:true,uang:false,ucapan:true};
 // perkiraan penghasilan yang "terkumpul" menurut umur tanaman; belum uang diterima
 function progresUang(o){const H=hitung(o),utama=o.milik==='sendiri'?H.bersih:H.investor,lama=o.lama||60,bagian=Math.max(0,Math.min(hariKe(o),lama))/lama;return{utama,kini:utama*bagian,bagian}}
 // hasil panen yang sudah dicatat (bukan perkiraan): dipakai di video musim yang selesai
+function musimPanen(o){if(o.arsip)return o.rv;if(o.tanam)return null;const m=fotoMusim(o)[0]?.musim;return (o.riwayat||[]).find(q=>q.tanam===m)||null}
+// baris tanggal di video dan kartu: tanam selalu, panen bila sudah dicatat
+function tanggalMusim(o){const v=musimPanen(o),t=v?v.tanam:o.tanam;return t?'Tanam '+tglID(t)+(v?.panen?' · Panen '+tglID(v.panen):''):''}
 function hasilAsli(o){let v=null;if(o.arsip)v=o.tampilUang?o.rv:null;else if(!o.tanam&&mediaOpsi.uang){const m=fotoMusim(o)[0]?.musim;v=(o.riwayat||[]).find(q=>q.tanam===m)}return v&&v.harga>0?v:null}
 function blokAsli(g,v,y){const H=hasil(v),sendiri=v.milik==='sendiri',n=sendiri?H.bersih:H.investor;
  tulis(g,(n<0?'Rugi':'Untung')+(sendiri?' bersih (hasil akhir)':' investor (hasil akhir)'),y,40,'#bfe8c9');tulis(g,rp(n),y+90,80,'#ffd13f');
  tulis(g,angka(+v.kg||0)+' kg × '+rp(+v.harga),y+165,40);if(!sendiri&&v.dibayar>0)tulis(g,'Total diterima '+rp(+v.dibayar),y+225,40)}
 function blokUang(g,o,y){const {utama,kini,bagian}=progresUang(o);
  tulis(g,utama<0?'Perkiraan rugi saat panen':'Perkiraan penghasilan saat panen',y,40,'#bfe8c9');tulis(g,rp(utama),y+90,80,'#ffd13f');
- tulis(g,'Progres '+Math.round(bagian*100)+'% · '+rp(Math.round(kini)),y+170,40);tulis(g,'Hanya perkiraan, belum uang diterima',y+230,32,'#bfe8c9')}
+ tulis(g,'Progres '+Math.round(bagian*100)+'% · '+rp(Math.round(kini)),y+170,40)}
+/* ucapan di video: diatur investor atau admin, per petak */
+const DOA_BAWAAN='Semoga bisa panen banyak melimpah berkah 🤲';
+let doa={},drafDoa={},doaStatus={};
+function muatDoa(){if(contoh||(!ADM&&!KODE))return;
+ fetch('/api/doa?kode='+encodeURIComponent(KODE),{headers:auth()}).then(r=>r.ok?r.json():null).then(d=>{if(d&&JSON.stringify(d)!==JSON.stringify(doa)){doa=d;if(document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA')render()}}).catch(()=>{})}
+setTimeout(muatDoa,1500);setInterval(muatDoa,60000);
+// setelah panen dicatat, kalimat bawaan ("semoga panen banyak") disembunyikan; ucapan buatan sendiri tetap tampil
+const doaVideo=o=>doa[sel]||(musimPanen(o)?'':DOA_BAWAAN);
+function isianDoa(o){if(!((DIADMIN&&ADM)||tamu(o)))return '';
+ return `<small class="ket">Ucapan di video dan kartu:</small><textarea id="isiDoa" rows="2" maxlength="80" aria-label="Ucapan di video" placeholder="${esc(DOA_BAWAAN)}">${esc(drafDoa[sel]??doa[sel]??DOA_BAWAAN)}</textarea><button class="rt" data-doa>Simpan ucapan</button><small class="ket">${esc(doaStatus[sel]||'Kosongkan lalu simpan untuk kembali ke kalimat bawaan.')}</small>`}
+$('p').addEventListener('input',e=>{if(e.target.id==='isiDoa')drafDoa[sel]=e.target.value});
+$('p').addEventListener('click',e=>{if(!e.target.closest('[data-doa]'))return;const n=sel,isi=$('isiDoa').value.replace(/\s+/g,' ').trim(),teks=isi===DOA_BAWAAN?'':isi;
+ const beres=t=>{doa={...doa,[n]:t};if(!t)delete doa[n];delete drafDoa[n];doaStatus[n]='✅ Ucapan tersimpan. Buat ulang video atau kartunya.';render()};
+ if(contoh)return beres(teks);
+ fetch('/api/doa?kode='+encodeURIComponent(KODE),{method:'POST',headers:auth(),body:JSON.stringify({petak:n,teks})}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>beres(d.teks)).catch(()=>{doaStatus[n]='Gagal menyimpan, coba lagi';render()})});
 const pakaiUang=o=>!o.arsip&&mediaOpsi.uang&&o.tanam&&o.pemilik;
 const KW=1080,KH=1920;
 const fotoMusim=o=>{const f=o.foto||[],kini=f.filter(q=>!q.musim);return (kini.length?kini:f.filter(q=>q.musim===f[f.length-1]?.musim)).slice(-30)};
@@ -764,7 +782,7 @@ function hariFoto(f,o){const n=String(f.h||'').match(/\d+/);if(n)return +n[0];
 function layar(g,o,a){latarCerita(g);const t=a.t||0,lama=o.lama||60,asli=a.uang?hasilAsli(o):null,uang=!!asli||(a.uang&&pakaiUang(o));
  for(let i=0;i<26;i++){const x0=(i*233)%KW,y0=KH-((i*419+t*(18+i%5*9))%KH);g.fillStyle=i%3?'#bfe8c91c':'#ffd13f24';g.beginPath();g.arc(x0+Math.sin(t+i)*18,y0,4+i%4*3,0,7);g.fill()}
  tulis(g,mediaOpsi.nama&&o.pemilik?'Kebun '+o.pemilik+' 🌱':'Kebun Bawang 🌱',130,54,'#bfe8c9');
- g.globalAlpha=a.alpha??1;tulis(g,a.judul,275,126);tulis(g,a.sub,345,36,'#ffd13f');
+ g.globalAlpha=a.alpha??1;tulis(g,a.judul,275,126);tulis(g,a.sub,333,36,'#ffd13f');tulis(g,tanggalMusim(o),377,34);
  const X=60,Y=390,W=960,T=uang?780:960,im=a.gambar;
  g.save();g.shadowColor='#0009';g.shadowBlur=50;g.shadowOffsetY=20;g.fillStyle='#103d32';g.beginPath();g.roundRect(X,Y,W,T,48);g.fill();g.restore();
  g.save();g.beginPath();g.roundRect(X,Y,W,T,48);g.clip();
@@ -773,10 +791,11 @@ function layar(g,o,a){latarCerita(g);const t=a.t||0,lama=o.lama||60,asli=a.uang?
  g.restore();g.globalAlpha=a.alpha??1;g.strokeStyle='#ffffffd0';g.lineWidth=6;g.beginPath();g.roundRect(X,Y,W,T,48);g.stroke();
  tulis(g,a.kalimat,Y+T+95,46);
  if(asli)blokAsli(g,asli,1430);else if(uang)blokUang(g,o,1430);else tulis(g,a.kaki,1600,52,'#ffd13f');
+ const ucap_=mediaOpsi.ucapan?doaVideo(o):'';if(ucap_)tulis(g,ucap_,asli?1735:uang?1670:1710,36,'#bfe8c9');
  g.globalAlpha=1;}
 // adegan ladang beranimasi (kanvas web yang sedang bergerak)
 function adeganLadang(o,t,alpha){const h=hariKe(o),sisa=(o.lama||60)-h,ada=!o.arsip&&o.tanam&&h>=0;
- return{t,alpha,ladang:true,gambar:c,uang:true,judul:ada?'Hari ke-'+h:'Panen selesai',sub:'Petak '+(sel+1)+(o.tanam?' · Tanam '+tglID(o.tanam):''),
+ return{t,alpha,ladang:true,gambar:c,uang:true,judul:ada?'Hari ke-'+h:'Panen selesai',sub:'Petak '+(sel+1),
   kalimat:'👨‍🌾 “'+(ada?kalimatTani(o):'Terima kasih sudah menemani sampai panen.')+'”',kaki:!ada?'Sampai musim berikutnya 🎉':sisa>0?sisa+' hari lagi panen':'Waktunya panen 🎉',hari:ada?h:o.lama||60}}
 async function buatKartu(o){const [k,g]=kanvas();layar(g,o,adeganLadang(o,0,1));
  simpanMedia(await new Promise(ok=>k.toBlob(ok,'image/png')),'cerita-petak-'+(sel+1)+'.png')}
@@ -802,7 +821,7 @@ async function buatVideo(o,lapor){
  simpanMedia(new Blob(potong,{type:jenis}),'timelapse-petak-'+(sel+1)+'.'+(jenis.includes('mp4')?'mp4':'webm'))}
 function kartuMedia(o){if(o.pemilik===undefined||(!fotoMusim(o).length&&!o.tanam))return '';const m=media&&media.petak===sel?media:null;
  return `<div class="card"><details ${mediaBuka?'open':''} ontoggle="mediaBuka=this.open"><summary><b>🎬 Video dan kartu cerita</b></summary>`
- +'<div class="opsi-baris"><small>Tampilkan:</small>'+[['nama','👤 Nama'],['uang','💰 Penghasilan']].map(([k,l])=>`<label class="opsi"><input type="checkbox" data-opsi="${k}" ${mediaOpsi[k]?'checked':''}> ${l}</label>`).join('')+`</div><div class="dua">`
+ +isianDoa(o)+'<div class="opsi-baris"><small>Tampilkan:</small>'+[['nama','👤 Nama'],['uang','💰 Penghasilan'],['ucapan','🤲 Ucapan']].map(([k,l])=>`<label class="opsi"><input type="checkbox" data-opsi="${k}" ${mediaOpsi[k]?'checked':''}> ${l}</label>`).join('')+`</div><div class="dua">`
  +(fotoMusim(o).length?'<button class="rt" data-media="video">🎞️ Buat video</button>':'')+(o.tanam&&hariKe(o)>=0?'<button class="rt" data-media="kartu">🖼️ Buat kartu</button>':'')+`</div><small class="ket" id="mstat">${esc(mediaSibuk)}</small>`
  +(m?(m.file.type.startsWith('video')?`<video class="hasil" src="${m.url}" controls playsinline muted></video>`:`<img class="hasil" src="${m.url}" alt="Kartu cerita">`)
   +`<div class="dua"><button class="rt" data-media="bagi">📤 Bagikan</button><a class="rt" href="${m.url}" download="${m.file.name}">⬇️ Simpan</a></div>`:'')+'</details></div>'}
@@ -836,13 +855,13 @@ function bukaAlbum(id){const o=data[sel],v=(o.riwayat||[]).find(q=>q.id===id);if
  el.innerHTML=`<div class="isi"><button class="rt" data-a="tutup">✕ Tutup</button><h2>📖 Kebun ${esc(v.pemilik||'Bawang')}</h2><small>Petak ${i+1} · ${tglID(v.tanam)} – ${tglID(v.panen)}</small>`
   +`<div class="card">${br('Hasil panen',angka(+v.kg||0)+' kg')}${br('Harga jual per kg',rp(+v.harga||0))}${v.milik==='sendiri'?br('Untung bersih',rp(H.bersih)):br('Bagian investor',rp(H.investor))+br('Diterima investor',rp(+v.dibayar||0))}${v.catatan?`<small>📝 ${esc(v.catatan)}</small>`:''}</div>`
   +`<div class="g3">${arsip.foto.map(f=>`<figure><img data-f="${esc(f.id)}" alt="${esc(f.cat)}"><figcaption>${esc(f.h||f.tgl)}</figcaption></figure>`).join('')}</div>`
-  +(arsip.foto.length?'<label class="opsi"><input type="checkbox" id="auang" checked> 💰 Sertakan hasil akhir di video</label><button class="rt" data-a="video">🎞️ Buat video kenangan</button><small class="ket" id="astat"></small><div id="ahasil"></div>':'<small class="ket">Tidak ada foto pada musim ini.</small>')+'</div>';
+  +(arsip.foto.length?'<label class="opsi"><input type="checkbox" id="auang" checked> 💰 Sertakan hasil akhir di video</label><label class="opsi"><input type="checkbox" id="aucap" '+(mediaOpsi.ucapan?'checked':'')+'> 🤲 Ucapan</label><button class="rt" data-a="video">🎞️ Buat video kenangan</button><small class="ket" id="astat"></small><div id="ahasil"></div>':'<small class="ket">Tidak ada foto pada musim ini.</small>')+'</div>';
  document.body.appendChild(el);
  el.querySelectorAll('img[data-f]').forEach(async im=>{const id=im.dataset.f;try{if(!cache[id]){const j=await(await fetch('/api/foto?id='+encodeURIComponent(id)+'&kode='+encodeURIComponent(KODE),{headers:auth()})).json();if(!j.data)throw 0;cache[id]=j.data}im.src=cache[id]}catch(_){im.alt='Foto tidak bisa dibuka'}});
  el.onclick=async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,lapor=x=>{el.querySelector('#astat').textContent=x};
   if(a==='tutup')return el.remove();
   if(a==='bagi'){try{await navigator.share({files:[media.file]})}catch(x){if(x.name!=='AbortError')lapor('Tidak bisa dibagikan langsung. Ketuk Simpan.')}return}
-  t.disabled=true;arsip.tampilUang=el.querySelector('#auang').checked;try{await buatVideo(arsip,lapor);lapor('');el.querySelector('#ahasil').innerHTML=`<video class="hasil" src="${media.url}" controls playsinline muted></video><div class="dua"><button class="rt" data-a="bagi">📤 Bagikan</button><a class="rt" href="${media.url}" download="${media.file.name}">⬇️ Simpan</a></div>`}catch(x){lapor(x.message||'Gagal membuat video')}t.disabled=false}}
+  t.disabled=true;arsip.tampilUang=el.querySelector('#auang').checked;mediaOpsi.ucapan=el.querySelector('#aucap').checked;try{await buatVideo(arsip,lapor);lapor('');el.querySelector('#ahasil').innerHTML=`<video class="hasil" src="${media.url}" controls playsinline muted></video><div class="dua"><button class="rt" data-a="bagi">📤 Bagikan</button><a class="rt" href="${media.url}" download="${media.file.name}">⬇️ Simpan</a></div>`}catch(x){lapor(x.message||'Gagal membuat video')}t.disabled=false}}
 $('p').addEventListener('click',e=>{const t=e.target.closest('[data-album]');if(t)bukaAlbum(t.dataset.album)});
 /* ---------- game kecil: rawat kebun, tebak panen, lencana ---------- */
 let game={},gameSiap=false,gameBuka=false,gamePesan='',efek=null,ulatMain=null;
