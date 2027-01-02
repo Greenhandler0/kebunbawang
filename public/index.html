@@ -537,7 +537,7 @@ const hariIni=()=>new Date().toLocaleDateString('en-CA');
 const tglID=t=>t?new Date(t+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'-';
 const hasil=v=>{const jual=v.kg*v.harga,bersih=jual-v.modal-v.biaya;return{jual,kotor:jual-v.modal,bersih,investor:bersih*v.porsi/100}};
 function riwayat(o){const a=o.riwayat||[],adm=DIADMIN&&ADM;if(!a.length)return '';const br=(l,v)=>`<div class="r"><span>${l}</span><b>${v}</b></div>`;
- return '<div class="card"><b>📚 Riwayat musim</b>'+a.slice().reverse().map((v,n)=>{const h=hasil(v);return `<details ${n&&ubah!==v.id?'':'open'}><summary><b>Panen ${tglID(v.panen)}</b> · ${v.milik==='sendiri'?'🏠 milik sendiri':v.bukti?'✅ ada bukti':'⏳ belum ada bukti'}</summary>${br('Investor',esc(v.pemilik))}${br('Tanggal tanam',tglID(v.tanam))}${br('⚖️ Hasil timbang',v.kg+' kg')}${br('Harga jual per kg',rp(v.harga))}${br('Hasil jual',rp(h.jual))}${br('Investasi',rp(v.modal))}${br('Biaya perawatan',rp(v.biaya))}${br('Untung kotor',rp(h.kotor))}${br('Untung bersih',rp(h.bersih))}${br('Bagian investor ('+v.porsi+'%)',rp(h.investor))}${br('💸 Dibayar ke investor',rp(v.dibayar))}${v.catatan?`<small>📝 ${esc(v.catatan)}</small>`:''}<button class="rt" data-album="${esc(v.id)}">📖 Album kenangan</button>${adm?(ubah===v.id?formUbah(v):`<button class="ub" data-r="${esc(v.id)}">✏️ Edit laporan</button>`):''}${v.bukti?`<figure><img data-id="${esc(v.bukti)}" alt="Bukti transfer"><figcaption><b>Bukti transfer</b> ${tglID(v.panen)}</figcaption></figure>`:''}<button class="pdf" data-r="${esc(v.id)}">📄 Unduh PDF</button>${adm?`<label class="up">🧾 ${v.bukti?'Ganti':'Unggah'} bukti transfer<input class="bk" data-r="${esc(v.id)}" type="file" accept="image/*" hidden></label><button class="hr" data-r="${esc(v.id)}">Hapus laporan</button>`:''}</details>`}).join('')+'</div>'}
+ return '<div class="card"><b>📚 Riwayat musim</b>'+a.slice().reverse().map((v,n)=>{const h=hasil(v);return `<details ${n&&ubah!==v.id?'':'open'}><summary><b>Panen ${tglID(v.panen)}</b> · ${v.milik==='sendiri'?'🏠 milik sendiri':v.bukti?'✅ ada bukti':'⏳ belum ada bukti'}</summary>${br(v.milik==='sendiri'?'Pemilik':'Investor',esc(v.pemilik))}${br('Tanggal tanam',tglID(v.tanam))}${br('⚖️ Hasil timbang',v.kg+' kg')}${br('Harga jual per kg',rp(v.harga))}${br('Hasil jual',rp(h.jual))}${br('Investasi',rp(v.modal))}${br('Biaya perawatan',rp(v.biaya))}${br('Untung kotor',rp(h.kotor))}${br('Untung bersih',rp(h.bersih))}${br('Bagian investor ('+v.porsi+'%)',rp(h.investor))}${br('💸 Dibayar ke investor',rp(v.dibayar))}${v.catatan?`<small>📝 ${esc(v.catatan)}</small>`:''}<button class="rt" data-album="${esc(v.id)}">📖 Album kenangan</button>${adm?(ubah===v.id?formUbah(v):`<button class="ub" data-r="${esc(v.id)}">✏️ Edit laporan</button>`):''}${v.bukti?`<figure><img data-id="${esc(v.bukti)}" alt="Bukti transfer"><figcaption><b>Bukti transfer</b> ${tglID(v.panen)}</figcaption></figure>`:''}<button class="pdf" data-r="${esc(v.id)}">📄 Unduh PDF</button>${adm?`<label class="up">🧾 ${v.bukti?'Ganti':'Unggah'} bukti transfer<input class="bk" data-r="${esc(v.id)}" type="file" accept="image/*" hidden></label><button class="hr" data-r="${esc(v.id)}">Hapus laporan</button>`:''}</details>`}).join('')+'</div>'}
 function formPanen(o){const f=(k,l,t,v)=>`<label>${l}<input id="p_${k}" type="${t}" value="${esc(v)}"></label>`;
  return '<div class="card"><b>🧺 Laporan panen petak '+(sel+1)+'</b>'+f('panen','Tanggal panen','date',hariIni())+f('kg','Hasil timbang (kg)','number','')+f('harga','Harga jual per kg (Rp)','number',o.harga)+f('biaya','Total biaya perawatan (Rp, cek dengan nota)','number',hitung(o).rinci.reduce((a,q)=>a+q[1],0))+f('dibayar','Dibayar ke investor (Rp, kosong = modal + bagian untung)','number','')+f('catatan','Catatan','text','')+'<small>Setelah disimpan, tanggal tanam dikosongkan agar petak siap ditanami lagi.</small><button id="okp">Simpan laporan panen</button></div>'}
 function simpanPetak(i,isi,m){const baru=data.slice();baru[i]={...data[i],...isi};const beres=()=>{data=baru;pesan=m;render();$('p').scrollTop=0};
@@ -571,7 +571,7 @@ async function unduhPDF(tombol){const i=sel,v=data[i].riwayat.find(q=>q.id===tom
   const kop=(judul,sub)=>{d.setFillColor(...TUA).rect(0,0,210,36,'F');T(judul,16,17,{u:20,w:[255,255,255],b:true});T(sub,16,26,{w:[205,232,218]});T('KEBUN BAWANG 9 PETAK',194,17,{u:9,w:[255,255,255],b:true,r:true});T('No. LP-'+(i+1)+'-'+v.panen.replace(/-/g,''),194,26,{u:9,w:[205,232,218],r:true})};
   kop('LAPORAN PANEN','Petak '+(i+1)+'  |  Panen '+tglID(v.panen));
   // identitas
-  [['Investor',d.setFontSize(11).splitTextToSize(bersih(v.pemilik)||'-',68)[0],16],['Tanggal tanam',tglID(v.tanam),90],['Tanggal panen',tglID(v.panen),145]].forEach(([l,t,x])=>{T(l,x,46,{u:8.5,w:ABU});T(t,x,52,{u:11,b:true})});
+  [[v.milik==='sendiri'?'Pemilik':'Investor',d.setFontSize(11).splitTextToSize(bersih(v.pemilik)||'-',68)[0],16],['Tanggal tanam',tglID(v.tanam),90],['Tanggal panen',tglID(v.panen),145]].forEach(([l,t,x])=>{T(l,x,46,{u:8.5,w:ABU});T(t,x,52,{u:11,b:true})});
   // ringkasan
   const keluar=v.modal+v.biaya,rugi=h.bersih<0;
   [['TOTAL PEMASUKAN',h.jual,HIJAU,[232,245,237]],['TOTAL PENGELUARAN',keluar,MERAH,[253,236,236]],[rugi?'RUGI BERSIH':'UNTUNG BERSIH',h.bersih,rugi?MERAH:HIJAU,rugi?[253,236,236]:[232,245,237]]].forEach(([l,n,w,bg],k)=>{const x=16+k*61;kotak(x,59,56,22,bg);T(l,x+4,66,{u:8,w:ABU,b:true});T(bersih(rp(n)),x+4,75,{u:14,w,b:true})});
@@ -813,16 +813,20 @@ $('p').addEventListener('click',async e=>{const t=e.target.closest('[data-media]
  try{if(jenis==='video')await buatVideo(data[sel],lapor);else await buatKartu(data[sel]);mediaSibuk=''}catch(x){mediaSibuk=x.message||'Gagal membuat, coba lagi'}
  kotak.classList.remove('sibuk');render()});
 /* ---------- pesan semangat dari investor ---------- */
-let pesanInv={},pesanStatus='';
-const pesanBaru=n=>{const p=pesanInv[n];return p&&Date.now()-p.waktu<7*864e5?p:null};
+let pesanInv={},pesanStatus='',ucapanBuka=false;
+// pesanInv[petak] = semua ucapan, urut dari yang terlama. Gelembung hanya ucapan terbaru (7 hari) dari pemilik sekarang.
+const pesanBaru=n=>{const k=data[n]?.kode,p=(pesanInv[n]||[]).filter(q=>!q.kode||!k||q.kode===k).pop();return p&&Date.now()-p.waktu<7*864e5?p:null};
+function daftarUcapan(a,nama){if(!a.length)return '';const tgl=t=>tglID(new Date(t+7*36e5).toISOString().slice(0,10));
+ return `<details ${ucapanBuka?'open':''} ontoggle="ucapanBuka=this.open"><summary>📒 Semua ucapan (${a.length})</summary>`
+ +a.slice().reverse().map(p=>`<small style="display:block;margin-top:8px">${tgl(p.waktu)}${nama?' · <b>'+esc(p.pemilik||'Investor')+'</b>':''}<br>${esc(p.teks)}</small>`).join('')+'</details>'}
 function muatPesan(){if(contoh||(!ADM&&!KODE))return;
  fetch('/api/pesan?kode='+encodeURIComponent(KODE),{headers:auth()}).then(r=>r.ok?r.json():null).then(d=>{if(d&&JSON.stringify(d)!==JSON.stringify(pesanInv)){pesanInv=d;if(document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA')render()}}).catch(()=>{})}
 setTimeout(muatPesan,1500);setInterval(muatPesan,60000);
-function kartuPesan(o){const p=pesanBaru(sel);
- if(DIADMIN&&ADM)return p?`<div class="card">💌 <b>${esc(o.pemilik)}:</b> ${esc(p.teks)}</div>`:'';
+function kartuPesan(o){const p=pesanBaru(sel),semua=pesanInv[sel]||[];
+ if(DIADMIN&&ADM)return semua.length?`<div class="card">${p?`💌 <b>${esc(o.pemilik)}:</b> ${esc(p.teks)}`:'<b>💌 Ucapan investor</b>'}${daftarUcapan(semua,true)}</div>`:'';
  if(!KODE||o.kode!==KODE)return '';
  return `<div class="card"><b>💌 Semangati pak tani</b><div class="lapor">${['💪 Semangat!','🌱 Tumbuh subur ya','❤️ Terima kasih','☕ Jangan lupa istirahat'].map(t=>`<button data-pesan="${t}">${t}</button>`).join('')}</div>`
- +`<div class="dua"><input id="tulisPesan" class="pilih" maxlength="40" placeholder="Tulis sendiri…"><button class="rt" data-pesan="">Kirim</button></div><small class="ket">${esc(pesanStatus||(p?'Pesanmu: '+p.teks:''))}</small></div>`}
+ +`<div class="dua"><input id="tulisPesan" class="pilih" maxlength="40" placeholder="Tulis sendiri…"><button class="rt" data-pesan="">Kirim</button></div><small class="ket">${esc(pesanStatus||(p?'Pesanmu: '+p.teks:''))}</small>${daftarUcapan(semua)}</div>`}
 $('p').addEventListener('click',e=>{const t=e.target.closest('[data-pesan]');if(!t)return;const teks=t.dataset.pesan||$('tulisPesan').value.trim(),n=sel;if(!teks)return;
  fetch('/api/pesan?kode='+encodeURIComponent(KODE),{method:'POST',body:JSON.stringify({petak:n,teks})}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{pesanInv={...pesanInv,[n]:d};pesanStatus='✅ Terkirim ke pak tani';render()}).catch(()=>{pesanStatus='Gagal mengirim, coba lagi';render()})});
 /* ---------- album kenangan per musim ---------- */
@@ -851,7 +855,7 @@ function aksiGame(body,pesan){gameApi(body).then(()=>{gamePesan=pesan;render()})
 function lencana(o){const semua=Object.values(game[sel]||{}),gabung=k=>[...new Set(semua.flatMap(v=>v[k]||[]))].sort();
  let urut=0,maks=0,lalu=0;for(const d of gabung('hari')){const n=Date.parse(d)/864e5;urut=n-lalu===1?urut+1:1;lalu=n;maks=Math.max(maks,urut)}
  const jitu=(o.riwayat||[]).some(v=>{const t=game[sel]?.[v.tanam]?.tebak?.inv;return t&&Math.abs(t-v.kg)<=v.kg*.05});
- return [['🌾','Panen pertama',(o.riwayat||[]).length,1],['👀','Rajin cek 7 hari',maks,7],['💧','Siram 7 kali',gabung('siram').length,7],['🐛','Pengusir ulat',gabung('ulat').length,3],['💌','Penyemangat',pesanInv[sel]?1:0,1],['🎯','Tebakan jitu',jitu?1:0,1]]}
+ return [['🌾','Panen pertama',(o.riwayat||[]).length,1],['👀','Rajin cek 7 hari',maks,7],['💧','Siram 7 kali',gabung('siram').length,7],['🐛','Pengusir ulat',gabung('ulat').length,3],['💌','Penyemangat',pesanInv[sel]?.length?1:0,1],['🎯','Tebakan jitu',jitu?1:0,1]]}
 function blokTebak(o){const saya=tamu(o)?'inv':'adm',nama={inv:o.pemilik||'Investor',adm:'Pengelola'};
  const lalu=(o.riwayat||[]).slice().reverse().find(v=>game[sel]?.[v.tanam]?.tebak?.inv&&game[sel][v.tanam].tebak.adm);let s='';
  if(lalu){const t=game[sel][lalu.tanam].tebak,a=Math.abs(t.inv-lalu.kg),b=Math.abs(t.adm-lalu.kg);
@@ -960,8 +964,8 @@ function render(){const o=data[sel]||{};let h=contoh?'<div class="card">Mode con
  if(UJI)h='<div class="card"><small>Coba di pratinjau:</small><div class="perintah"><button data-u="siang">☀️ Siang</button><button data-u="malam">🌙 Malam</button><button data-u="hujan">🌧️ Hujan</button><button data-u="jam">⏭️ Ganti kegiatan</button></div></div>'+h;
  $('p').innerHTML=h;
  document.querySelectorAll('[data-u]').forEach(e=>e.onclick=()=>{const u=e.dataset.u;if(u==='jam'){const d=['','ngopi','santai','ibadah','makan','tidur','baca','belajar'];UJI.malam=false;UJI.aksi=d[(d.indexOf(UJI.aksi)+1)%d.length]}else if(u==='hujan')UJI.hujan=!UJI.hujan;else{UJI.malam=u==='malam';if(u==='siang')UJI.hujan=false}});
- if($('f_jenis')){const atur=()=>{const j=$('f_jenis').value,n=$('f_pemilik'),q=$('f_porsi');n.disabled=j==='sendiri';q.disabled=j!=='bagi';
-  if(j==='sendiri'){n.value='Pengelola';q.value=0}else{if(n.value==='Pengelola')n.value='';if(j==='investor')q.value=100;else if(q.value==0||q.value==100)q.value=50}};
+ if($('f_jenis')){const lama=o.milik==='sendiri'?o.pemilik||'Pengelola':'';const atur=()=>{const j=$('f_jenis').value,n=$('f_pemilik'),q=$('f_porsi');q.disabled=j!=='bagi';
+  if(j==='sendiri'){n.value=lama||'Pengelola';q.value=0}else{if(n.value==='Pengelola'||(lama&&n.value===lama))n.value='';if(j==='investor')q.value=100;else if(q.value==0||q.value==100)q.value=50}};
   $('f_jenis').onchange=atur;if($('f_jenis').value!=='bagi')atur()}pasangFoto();pasangTab();pasangPanen();
  pasangMassal();pasangGeser();
  const tinggi=!tab&&(massal||edit)?'26%':'';if(c.style.height!==tinggi){c.style.height=tinggi;dispatchEvent(new Event('resize'))}
@@ -973,8 +977,9 @@ function simpan(){const n={...data[sel]};F.filter(q=>!SERING.includes(q[0])).for
  if(n.progres!=='')n.progres=Math.min(100,n.progres);n.porsi=Math.min(100,n.porsi);
  if(data[sel].pemilik&&data[sel].tanam&&prog(data[sel])>=100&&n.tanam!==data[sel].tanam&&!$('ok').dataset.y){$('ok').dataset.y=1;$('ok').textContent='Panen belum dicatat. Ketuk lagi untuk tetap simpan';return}
  n.milik=$('f_jenis').value==='sendiri'?'sendiri':'';
- const dulu=data.flatMap(q=>q.riwayat||[]).find(v=>n.pemilik&&v.pemilik===n.pemilik);
- const sama=data.find((q,i)=>i!=sel&&n.pemilik&&q.pemilik===n.pemilik);
+ if(n.milik==='sendiri'&&!n.pemilik)n.pemilik='Pengelola';
+ const dulu=data.flatMap(q=>q.riwayat||[]).find(v=>v.kode&&n.pemilik&&v.pemilik===n.pemilik);
+ const sama=data.find((q,i)=>i!=sel&&q.kode&&n.pemilik&&q.pemilik===n.pemilik);
  if(sama)n.kode=sama.kode;else if(!n.pemilik)n.kode='';else if(!n.kode||n.pemilik!==data[sel].pemilik)n.kode=dulu?dulu.kode:[...crypto.getRandomValues(new Uint8Array(10))].map(v=>'abcdefghjkmnpqrstuvwxyz23456789'[v%31]).join('');
  if(n.milik==='sendiri')n.kode='';
  const baru=data.slice();baru[sel]=n;

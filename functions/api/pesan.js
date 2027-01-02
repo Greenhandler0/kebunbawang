@@ -7,11 +7,24 @@ const milik = async (request, env) => {
   const kode = new URL(request.url).searchParams.get('kode');
   return kode ? (await baca(env, 'petak', '[]')).map((o, i) => (o.kode === kode ? i : -1)).filter((i) => i >= 0) : [];
 };
+// Semua ucapan disimpan, satu kunci per petak (pesan:0 .. pesan:8) agar investor lain tidak saling menimpa.
+// Kunci lama 'pesan' (hanya ucapan terakhir) tetap dibaca sampai petaknya punya daftar sendiri.
+const daftar = async (env, i) => {
+  const baru = await env.DATA.get('pesan:' + i);
+  if (baru) return JSON.parse(baru);
+  const lama = (await baca(env, 'pesan', '{}'))[i];
+  return lama ? [lama] : [];
+};
+// Investor hanya melihat ucapannya sendiri, bukan milik pemilik petak sebelumnya.
+const punyaSaya = (a, kode) => a.filter((p) => (p.kode ? p.kode === kode : Date.now() - p.waktu < 7 * 864e5));
 export async function onRequestGet({ request, env }) {
-  const semua = await baca(env, 'pesan', '{}');
-  if (isAdmin(request, env)) return res(semua);
-  const punya = await milik(request, env);
-  return res(Object.fromEntries(punya.filter((i) => semua[i]).map((i) => [i, semua[i]])));
+  const adm = isAdmin(request, env), kode = new URL(request.url).searchParams.get('kode');
+  const idx = adm ? [...Array(9).keys()] : await milik(request, env);
+  const isi = await Promise.all(idx.map(async (i) => {
+    const a = await daftar(env, i);
+    return [i, adm ? a : punyaSaya(a, kode)];
+  }));
+  return res(Object.fromEntries(isi.filter(([, a]) => a.length)));
 }
 export async function onRequestPost({ request, env }) {
   const t = await request.text();
@@ -20,8 +33,10 @@ export async function onRequestPost({ request, env }) {
   try { d = JSON.parse(t); } catch { return res({ error: 'bad json' }, 400); }
   const teks = String((d && d.teks) || '').trim().slice(0, 40);
   if (!teks || !(await milik(request, env)).includes(d.petak)) return res({ error: 'unauthorized' }, 401);
-  const semua = await baca(env, 'pesan', '{}');
-  semua[d.petak] = { teks, waktu: Date.now() };
-  await env.DATA.put('pesan', JSON.stringify(semua));
-  return res(semua[d.petak]);
+  const kode = new URL(request.url).searchParams.get('kode');
+  const { pemilik } = (await baca(env, 'petak', '[]'))[d.petak];
+  const a = await daftar(env, d.petak);
+  a.push({ teks, waktu: Date.now(), kode, pemilik });
+  await env.DATA.put('pesan:' + d.petak, JSON.stringify(a));
+  return res(punyaSaya(a, kode));
 }
