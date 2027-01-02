@@ -816,11 +816,13 @@ const buatKartu=o=>tanpaPermainan(()=>rekamKartu(o)),buatVideo=(o,lapor)=>tanpaP
 async function rekamKartu(o){const [k,g]=kanvas();layar(g,o,adeganLadang(o,0,1));
  simpanMedia(await new Promise(ok=>k.toBlob(ok,'image/png')),'cerita-petak-'+(sel+1)+'.png')}
 async function rekamVideo(o,lapor){
- const tipe=window.MediaRecorder&&['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
- const [k,g]=kanvas();if(!tipe||!k.captureStream)throw new Error('HP atau browser ini belum bisa membuat video');
+ // video MP4 direkam 480x854 agar ringan di HP; gambar tetap disusun di kanvas besar
+ const [k,g]=kanvas(),kecil=document.createElement('canvas');kecil.width=480;kecil.height=854;const gk=kecil.getContext('2d');
+ const tipe=window.MediaRecorder&&kecil.captureStream?TIPE_VIDEO.filter(t=>MediaRecorder.isTypeSupported(t)):[];
+ if(!tipe.length)throw new Error('Browser ini belum bisa membuat video MP4. Perbarui dan buka tautan kebun di Chrome (bukan dari dalam WhatsApp), lalu coba lagi.');
  const slide=[];for(const f of fotoMusim(o)){lapor('Memuat foto '+(slide.length+1)+'…');
-  if(!cache[f.id]){const j=await(await fetch('/api/foto?id='+encodeURIComponent(f.id)+'&kode='+encodeURIComponent(KODE),{headers:auth()})).json();if(!j.data)continue;cache[f.id]=j.data}
-  slide.push({f,im:await muatGambar(cache[f.id])})}
+  try{if(!cache[f.id]){const j=await(await fetch('/api/foto?id='+encodeURIComponent(f.id)+'&kode='+encodeURIComponent(KODE),{headers:auth()})).json();if(!j.data)continue;cache[f.id]=j.data}
+  slide.push({f,im:await muatGambar(cache[f.id])})}catch(_){}} // foto rusak dilewati
  if(!slide.length)throw new Error('Belum ada foto untuk dibuat video');
  const BUKA=5,LAMA=2.4,AKHIR=4,total=BUKA+slide.length*LAMA+AKHIR;
  const muncul=u=>Math.min(1,.15+u*2.2);
@@ -830,11 +832,20 @@ async function rekamVideo(o,lapor){
   const {f,im}=slide[i],u=t-BUKA-i*LAMA,h=hariFoto(f,o),sisa=h==null?null:(o.lama||60)-h;
   layar(g,o,{t,alpha:muncul(u),gambar:im,zoom:1+u/LAMA*.07,judul:h==null?(f.tgl||'Progres'):'Hari ke-'+h,sub:'Petak '+(sel+1)+(h==null?'':' · '+(f.tgl||'')),
    kalimat:f.cat||'Foto progres kebun',kaki:'Foto '+(i+1)+' dari '+slide.length+(sisa>0?' · '+sisa+' hari menuju panen':''),hari:h})};
- gambar_(0);const aliran=k.captureStream(30),rek=new MediaRecorder(aliran,{mimeType:tipe,videoBitsPerSecond:5e6}),potong=[];
- rek.ondataavailable=e=>e.data.size&&potong.push(e.data);const selesai=new Promise(ok=>rek.onstop=ok);rek.start();
- await new Promise(ok=>{const mulai=performance.now(),jalan=()=>{const t=(performance.now()-mulai)/1000;if(t>=total)return ok();gambar_(t);lapor('Merekam video '+Math.round(t/total*100)+'%. Jangan tutup layar.');requestAnimationFrame(jalan)};jalan()});
- rek.stop();await selesai;const jenis=tipe.split(';')[0];
- simpanMedia(new Blob(potong,{type:jenis}),'timelapse-petak-'+(sel+1)+'.'+(jenis.includes('mp4')?'mp4':'webm'))}
+ const bingkai=t=>{gambar_(t);gk.drawImage(k,0,0,kecil.width,kecil.height)};
+ // bila satu format gagal di HP ini, coba format berikutnya
+ for(const t of tipe){let blob;try{blob=await rekamSekali(kecil,bingkai,total,t,lapor)}catch(x){console.warn(t,x);lapor('Mencoba format lain…');continue}
+  const jenis=t.split(';')[0];return simpanMedia(new Blob([blob],{type:jenis}),'timelapse-petak-'+(sel+1)+'.'+(jenis.includes('mp4')?'mp4':'webm'))}
+ throw new Error('Video gagal direkam di HP ini. Coba perbarui Chrome, tutup aplikasi lain, lalu ulangi.')}
+const TIPE_VIDEO=['video/mp4;codecs=avc1.42E01F','video/mp4;codecs=avc1','video/mp4']; // hanya MP4, bisa diputar di WhatsApp
+async function rekamSekali(kv,bingkai,total,tipe,lapor){
+ bingkai(0);const aliran=kv.captureStream(30),potong=[];
+ try{const rek=new MediaRecorder(aliran,{mimeType:tipe,videoBitsPerSecond:15e5});let rusak=null,beres;const selesai=new Promise(ok=>beres=ok);
+  rek.ondataavailable=e=>e.data.size&&potong.push(e.data);rek.onstop=beres;rek.onerror=e=>{rusak=e.error||new Error('perekam error')};rek.start(1000);
+  await new Promise(ok=>{const mulai=performance.now(),jalan=()=>{const t=(performance.now()-mulai)/1000;if(rusak||t>=total)return ok();bingkai(t);lapor('Merekam video '+Math.round(t/total*100)+'%. Jangan tutup layar.');requestAnimationFrame(jalan)};jalan()});
+  if(rek.state!=='inactive')rek.stop();await Promise.race([selesai,new Promise(ok=>setTimeout(ok,5000))]);
+  const blob=new Blob(potong);if(rusak||blob.size<10000)throw rusak||new Error('hasil rekaman kosong');return blob
+ }finally{aliran.getTracks().forEach(t=>t.stop())}}
 function kartuMedia(o){if(o.pemilik===undefined||(!fotoMusim(o).length&&!o.tanam))return '';const m=media&&media.petak===sel?media:null;
  return `<div class="card"><details ${mediaBuka?'open':''} ontoggle="mediaBuka=this.open"><summary><b>🎬 Video dan kartu cerita</b></summary>`
  +isianDoa(o)+'<div class="opsi-baris"><small>Tampilkan:</small>'+[['nama','👤 Nama'],['uang','💰 Penghasilan'],['ucapan','🤲 Ucapan']].map(([k,l])=>`<label class="opsi"><input type="checkbox" data-opsi="${k}" ${mediaOpsi[k]?'checked':''}> ${l}</label>`).join('')+`</div><div class="dua">`
