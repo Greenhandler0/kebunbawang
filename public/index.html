@@ -795,13 +795,13 @@ function layar(g,o,a){latarCerita(g);const t=a.t||0,lama=o.lama||60,asli=a.uang?
  tulis(g,mediaOpsi.nama&&o.pemilik?'Kebun '+o.pemilik+' 🌱':'Kebun Bawang 🌱',130,54,'#bfe8c9');
  g.globalAlpha=a.alpha??1;tulis(g,a.judul,275,126);tulis(g,a.sub,333,36,'#ffd13f');tulis(g,tanggalMusim(o),377,34);
  // tinggi bingkai mengikuti bentuk animasi ladang, sama di semua adegan agar tulisan tidak melompat
- const X=60,Y=390,W=960,T=Math.min(950,Math.round(W*c.height/c.width)),im=a.gambar;
+ const X=60,Y=425,W=960,T=Math.min(860,Math.round(W*c.height/c.width)),im=a.gambar;
  g.save();g.shadowColor='#0009';g.shadowBlur=g.ringan?0:50;g.shadowOffsetY=20;g.fillStyle='#103d32';g.beginPath();g.roundRect(X,Y,W,T,48);g.fill();g.restore();
  g.save();g.beginPath();g.roundRect(X,Y,W,T,48);g.clip();
  const penuh=Math.max(W/im.width,T/im.height),muat=Math.min(W/im.width,T/im.height),gbr=(sk,al)=>{const l=im.width*sk,h=im.height*sk;g.globalAlpha=(a.alpha??1)*al;g.drawImage(im,X+(W-l)/2,Y+(T-h)/2,l,h)};
  if(a.ladang&&penuh/muat<1.01)gbr(penuh,1);else{gbr(penuh*1.1,.35);gbr(muat*(a.zoom||1),1)} // ladang selalu utuh
  g.restore();g.globalAlpha=a.alpha??1;g.strokeStyle='#ffffffd0';g.lineWidth=6;g.beginPath();g.roundRect(X,Y,W,T,48);g.stroke();
- const y0=tulis(g,a.kalimat,Y+T+85,46)+100; // bagian bawah mulai setelah kalimat
+ const y0=tulis(g,a.kalimat,Y+T+115,46)+105; // bagian bawah mulai setelah kalimat
  if(asli)blokAsli(g,asli,y0);else if(uang)blokUang(g,o,y0);else tulis(g,a.kaki,y0+40,52,'#ffd13f');
  const ucap_=mediaOpsi.ucapan?doaVideo(o):'';if(ucap_)tulis(g,ucap_,y0+(asli?305:uang?240:150),36,'#bfe8c9');
  g.globalAlpha=1;}
@@ -816,11 +816,11 @@ const buatKartu=o=>tanpaPermainan(()=>rekamKartu(o)),buatVideo=(o,lapor)=>tanpaP
 async function rekamKartu(o){const [k,g]=kanvas();layar(g,o,adeganLadang(o,0,1));
  simpanMedia(await new Promise(ok=>k.toBlob(ok,'image/png')),'cerita-petak-'+(sel+1)+'.png')}
 async function rekamVideo(o,lapor){
- // video MP4 direkam 480x854 agar ringan di HP; gambar tetap disusun di kanvas besar
+ // video MP4 direkam 720x1280; mode hemat 480x854; gambar tetap disusun di kanvas besar
  // langsung digambar di kanvas kecil (tanpa kanvas 1080x1920) dan diproses di memori biasa, agar tab tidak macet
  // bila percobaan sebelumnya membuat tab macet, tandanya masih ada: pakai mode hemat
  let hemat=false;try{hemat=!!localStorage.getItem('rekamVideo')}catch(_){}
- const kecil=document.createElement('canvas');kecil.width=hemat?360:480;kecil.height=hemat?640:854;
+ const kecil=document.createElement('canvas');kecil.width=hemat?480:720;kecil.height=hemat?854:1280;
  const g=kecil.getContext('2d',{alpha:false,willReadFrequently:true});g.setTransform(kecil.width/KW,0,0,kecil.height/KH,0,0);g.ringan=true;
  const tipe=window.MediaRecorder&&kecil.captureStream?TIPE_VIDEO.filter(t=>MediaRecorder.isTypeSupported(t)):[];
  if(!tipe.length)throw new Error('Browser ini belum bisa membuat video MP4. Perbarui dan buka tautan kebun di Chrome (bukan dari dalam WhatsApp), lalu coba lagi.');
@@ -847,7 +847,7 @@ const TIPE_VIDEO=['video/mp4;codecs=avc1.42E01F','video/mp4;codecs=avc1','video/
 async function kecilkan(im){const s=Math.min(1,720/Math.max(im.width,im.height));if(s===1)return im;const k=document.createElement('canvas');k.width=Math.round(im.width*s);k.height=Math.round(im.height*s);k.getContext('2d').drawImage(im,0,0,k.width,k.height);return k}
 async function rekamSekali(kv,bingkai,total,tipe,lapor,fps){
  bingkai(0);const aliran=kv.captureStream(fps),potong=[];
- try{const rek=new MediaRecorder(aliran,{mimeType:tipe,videoBitsPerSecond:12e5});let rusak=null,beres;const selesai=new Promise(ok=>beres=ok);
+ try{const rek=new MediaRecorder(aliran,{mimeType:tipe,videoBitsPerSecond:25e5});let rusak=null,beres;const selesai=new Promise(ok=>beres=ok);
   rek.ondataavailable=e=>e.data.size&&potong.push(e.data);rek.onstop=beres;rek.onerror=e=>{rusak=e.error||new Error('perekam error')};rek.start(1000);
   await new Promise(ok=>{let akhir=0;const mulai=performance.now(),jalan=()=>{const t=(performance.now()-mulai)/1000;if(rusak||t>=total)return ok();if(performance.now()-akhir>=1000/fps-4){akhir=performance.now();bingkai(t)}lapor('Merekam video '+Math.round(t/total*100)+'%. Jangan tutup layar.');requestAnimationFrame(jalan)};jalan()});
   if(rek.state!=='inactive')rek.stop();await Promise.race([selesai,new Promise(ok=>setTimeout(ok,5000))]);
