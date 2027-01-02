@@ -112,6 +112,7 @@ figure{flex-basis:86%}
 #pesan,#contoh{width:100%;box-sizing:border-box;margin-top:8px;padding:8px;font:inherit;font-size:16px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:inherit}
 .hasil{display:block;max-width:100%;max-height:60vh;margin:8px auto 0;border-radius:12px}a.rt{display:block;text-align:center;text-decoration:none;box-sizing:border-box}.sibuk [data-media]{opacity:.5}
 .opsi-baris{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px}.opsi{display:flex;gap:5px;align-items:center;margin:0;font-size:13px}.opsi input{width:16px;height:16px;margin:0}
+#album{position:fixed;inset:0;z-index:60;overflow:auto;background:var(--sf);padding:env(safe-area-inset-top,0) 14px 24px}#album .isi{max-width:520px;margin:0 auto}
 </style></head><body><main><canvas id="c" role="img" aria-label="Sembilan petak ladang bawang, ketuk untuk melihat detail"></canvas><nav id="tabs"><button>🌾 Detail Petak</button><button>📋 Aktivitas</button><button id="tm"></button></nav><div id="p"></div></main><div id="lb" role="dialog" aria-label="Foto progres"><small id="lbt"></small><img id="lbi" alt="Foto progres ladang"><div><button id="lbp">‹ Sebelumnya</button><button id="lbx">Tutup</button><button id="lbn">Berikutnya ›</button></div></div>
 <script>
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d');
@@ -213,6 +214,7 @@ function rayakan(n,t){const[a,b]=pos(n);P([[a+14,b+3],[a+34,b+3],[a+30,b+15],[a+
  for(let i=0;i<5;i++)E(a+17+i*3.6,b+2-(i%2)*3,3,3.4,i%2?'#a3306f':'#c0447f');
  for(let i=0;i<14;i++){const q=(t*.45+acak(i+n*20))%1,px=a-32+acak(i+n*31+7)*64+Math.sin(t*3+i)*4;x.fillStyle=['#ff5d8f','#ffd23f','#4cc9f0','#80ed99','#b57cff'][i%5];x.fillRect(px,b-55+q*62,2.5,4)}}
 function ucapan(n){const o=data[n]||{},h=hariKe(o),a=o.aksi||jadwalKini();
+ const ps=pesanBaru(n);if(ps&&Date.now()%16000<10000)return '💌 '+ps.teks;
  if(malam())return 'Sudah malam, Bos! 🌙';const g={santai:'Santai dulu, Bos 🎵',baca:'Lagi baca buku, Bos 📖',belajar:'Lagi belajar, Bos ✏️',ibadah:'Ibadah dulu, Bos 🕌'}[a||jadwalKini()];if(g)return g;if(a==='tidur')return 'Zzz… 😴';if(a==='ngopi')return 'Ngopi dulu, Bos ☕';if(a==='makan')return 'Makan dulu, Bos 🍚';if(a==='pulang')return 'Pamit pulang, Bos 🏠';
  if(HAMA[o.hama])return `Petak ${n+1} diserang ${o.hama}, Bos! 🚨`;if(basah())return 'Hujan, Bos! 🌧️';if(!o.tanam)return `Petak ${n+1} belum ditanami, Bos!`;if(prog(o)>=100)return `Petak ${n+1} siap panen, Bos! 🎉`;return h<0?`Petak ${n+1} segera ditanam, Bos!`:`Petak ${n+1} sudah ${h} hari, Bos!`}
 const TEMPAT='Salatiga';
@@ -531,7 +533,7 @@ const hariIni=()=>new Date().toLocaleDateString('en-CA');
 const tglID=t=>t?new Date(t+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'-';
 const hasil=v=>{const jual=v.kg*v.harga,bersih=jual-v.modal-v.biaya;return{jual,kotor:jual-v.modal,bersih,investor:bersih*v.porsi/100}};
 function riwayat(o){const a=o.riwayat||[],adm=DIADMIN&&ADM;if(!a.length)return '';const br=(l,v)=>`<div class="r"><span>${l}</span><b>${v}</b></div>`;
- return '<div class="card"><b>📚 Riwayat musim</b>'+a.slice().reverse().map((v,n)=>{const h=hasil(v);return `<details ${n&&ubah!==v.id?'':'open'}><summary><b>Panen ${tglID(v.panen)}</b> · ${v.milik==='sendiri'?'🏠 milik sendiri':v.bukti?'✅ ada bukti':'⏳ belum ada bukti'}</summary>${br('Investor',esc(v.pemilik))}${br('Tanggal tanam',tglID(v.tanam))}${br('⚖️ Hasil timbang',v.kg+' kg')}${br('Harga jual per kg',rp(v.harga))}${br('Hasil jual',rp(h.jual))}${br('Investasi',rp(v.modal))}${br('Biaya perawatan',rp(v.biaya))}${br('Untung kotor',rp(h.kotor))}${br('Untung bersih',rp(h.bersih))}${br('Bagian investor ('+v.porsi+'%)',rp(h.investor))}${br('💸 Dibayar ke investor',rp(v.dibayar))}${v.catatan?`<small>📝 ${esc(v.catatan)}</small>`:''}${adm?(ubah===v.id?formUbah(v):`<button class="ub" data-r="${esc(v.id)}">✏️ Edit laporan</button>`):''}${v.bukti?`<figure><img data-id="${esc(v.bukti)}" alt="Bukti transfer"><figcaption><b>Bukti transfer</b> ${tglID(v.panen)}</figcaption></figure>`:''}<button class="pdf" data-r="${esc(v.id)}">📄 Unduh PDF</button>${adm?`<label class="up">🧾 ${v.bukti?'Ganti':'Unggah'} bukti transfer<input class="bk" data-r="${esc(v.id)}" type="file" accept="image/*" hidden></label><button class="hr" data-r="${esc(v.id)}">Hapus laporan</button>`:''}</details>`}).join('')+'</div>'}
+ return '<div class="card"><b>📚 Riwayat musim</b>'+a.slice().reverse().map((v,n)=>{const h=hasil(v);return `<details ${n&&ubah!==v.id?'':'open'}><summary><b>Panen ${tglID(v.panen)}</b> · ${v.milik==='sendiri'?'🏠 milik sendiri':v.bukti?'✅ ada bukti':'⏳ belum ada bukti'}</summary>${br('Investor',esc(v.pemilik))}${br('Tanggal tanam',tglID(v.tanam))}${br('⚖️ Hasil timbang',v.kg+' kg')}${br('Harga jual per kg',rp(v.harga))}${br('Hasil jual',rp(h.jual))}${br('Investasi',rp(v.modal))}${br('Biaya perawatan',rp(v.biaya))}${br('Untung kotor',rp(h.kotor))}${br('Untung bersih',rp(h.bersih))}${br('Bagian investor ('+v.porsi+'%)',rp(h.investor))}${br('💸 Dibayar ke investor',rp(v.dibayar))}${v.catatan?`<small>📝 ${esc(v.catatan)}</small>`:''}<button class="rt" data-album="${esc(v.id)}">📖 Album kenangan</button>${adm?(ubah===v.id?formUbah(v):`<button class="ub" data-r="${esc(v.id)}">✏️ Edit laporan</button>`):''}${v.bukti?`<figure><img data-id="${esc(v.bukti)}" alt="Bukti transfer"><figcaption><b>Bukti transfer</b> ${tglID(v.panen)}</figcaption></figure>`:''}<button class="pdf" data-r="${esc(v.id)}">📄 Unduh PDF</button>${adm?`<label class="up">🧾 ${v.bukti?'Ganti':'Unggah'} bukti transfer<input class="bk" data-r="${esc(v.id)}" type="file" accept="image/*" hidden></label><button class="hr" data-r="${esc(v.id)}">Hapus laporan</button>`:''}</details>`}).join('')+'</div>'}
 function formPanen(o){const f=(k,l,t,v)=>`<label>${l}<input id="p_${k}" type="${t}" value="${esc(v)}"></label>`;
  return '<div class="card"><b>🧺 Laporan panen petak '+(sel+1)+'</b>'+f('panen','Tanggal panen','date',hariIni())+f('kg','Hasil timbang (kg)','number','')+f('harga','Harga jual per kg (Rp)','number',o.harga)+f('biaya','Total biaya perawatan (Rp, cek dengan nota)','number',hitung(o).rinci.reduce((a,q)=>a+q[1],0))+f('dibayar','Dibayar ke investor (Rp, kosong = modal + bagian untung)','number','')+f('catatan','Catatan','text','')+'<small>Setelah disimpan, tanggal tanam dikosongkan agar petak siap ditanami lagi.</small><button id="okp">Simpan laporan panen</button></div>'}
 function simpanPetak(i,isi,m){const baru=data.slice();baru[i]={...data[i],...isi};const beres=()=>{data=baru;pesan=m;render();$('p').scrollTop=0};
@@ -730,7 +732,7 @@ function progresUang(o){const H=hitung(o),utama=o.milik==='sendiri'?H.bersih:H.i
 function blokUang(g,o,y){const {utama,kini,bagian}=progresUang(o);
  tulis(g,utama<0?'Perkiraan rugi saat panen':'Perkiraan penghasilan saat panen',y,40,'#bfe8c9');tulis(g,rp(utama),y+90,80,'#ffd13f');
  tulis(g,'Progres '+Math.round(bagian*100)+'% · '+rp(Math.round(kini)),y+170,40);tulis(g,'Hanya perkiraan, belum uang diterima',y+230,32,'#bfe8c9')}
-const pakaiUang=o=>mediaOpsi.uang&&o.tanam&&o.pemilik;
+const pakaiUang=o=>!o.arsip&&mediaOpsi.uang&&o.tanam&&o.pemilik;
 const KW=1080,KH=1920;
 const fotoMusim=o=>{const f=o.foto||[],kini=f.filter(q=>!q.musim);return (kini.length?kini:f.filter(q=>q.musim===f[f.length-1]?.musim)).slice(-30)};
 function kanvas(){const k=document.createElement('canvas');k.width=KW;k.height=KH;return [k,k.getContext('2d')]}
@@ -764,7 +766,7 @@ function layar(g,o,a){latarCerita(g);const t=a.t||0,lama=o.lama||60,uang=a.uang&
  if(uang)blokUang(g,o,1430);else tulis(g,a.kaki,1600,52,'#ffd13f');
  g.globalAlpha=1;}
 // adegan ladang beranimasi (kanvas web yang sedang bergerak)
-function adeganLadang(o,t,alpha){const h=hariKe(o),sisa=(o.lama||60)-h,ada=o.tanam&&h>=0;
+function adeganLadang(o,t,alpha){const h=hariKe(o),sisa=(o.lama||60)-h,ada=!o.arsip&&o.tanam&&h>=0;
  return{t,alpha,ladang:true,gambar:c,uang:true,judul:ada?'Hari ke-'+h:'Panen selesai',sub:'Petak '+(sel+1)+(o.tanam?' · Tanam '+tglID(o.tanam):''),
   kalimat:'👨‍🌾 “'+(ada?kalimatTani(o):'Terima kasih sudah menemani sampai panen.')+'”',kaki:!ada?'Sampai musim berikutnya 🎉':sisa>0?sisa+' hari lagi panen':'Waktunya panen 🎉',hari:ada?h:o.lama||60}}
 async function buatKartu(o){const [k,g]=kanvas();layar(g,o,adeganLadang(o,0,1));
@@ -801,6 +803,34 @@ $('p').addEventListener('click',async e=>{const t=e.target.closest('[data-media]
  if(t.disabled||e.target.closest('.sibuk'))return;const kotak=t.closest('details');if(kotak.classList.contains('sibuk'))return;kotak.classList.add('sibuk');
  try{if(jenis==='video')await buatVideo(data[sel],lapor);else await buatKartu(data[sel]);mediaSibuk=''}catch(x){mediaSibuk=x.message||'Gagal membuat, coba lagi'}
  kotak.classList.remove('sibuk');render()});
+/* ---------- pesan semangat dari investor ---------- */
+let pesanInv={},pesanStatus='';
+const pesanBaru=n=>{const p=pesanInv[n];return p&&Date.now()-p.waktu<7*864e5?p:null};
+function muatPesan(){if(contoh||(!ADM&&!KODE))return;
+ fetch('/api/pesan?kode='+encodeURIComponent(KODE),{headers:auth()}).then(r=>r.ok?r.json():null).then(d=>{if(d&&JSON.stringify(d)!==JSON.stringify(pesanInv)){pesanInv=d;if(document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA')render()}}).catch(()=>{})}
+setTimeout(muatPesan,1500);setInterval(muatPesan,60000);
+function kartuPesan(o){const p=pesanBaru(sel);
+ if(DIADMIN&&ADM)return p?`<div class="card">💌 <b>${esc(o.pemilik)}:</b> ${esc(p.teks)}</div>`:'';
+ if(!KODE||o.kode!==KODE)return '';
+ return `<div class="card"><b>💌 Semangati pak tani</b><div class="lapor">${['💪 Semangat!','🌱 Tumbuh subur ya','❤️ Terima kasih','☕ Jangan lupa istirahat'].map(t=>`<button data-pesan="${t}">${t}</button>`).join('')}</div>`
+ +`<div class="dua"><input id="tulisPesan" class="pilih" maxlength="40" placeholder="Tulis sendiri…"><button class="rt" data-pesan="">Kirim</button></div><small class="ket">${esc(pesanStatus||(p?'Pesanmu: '+p.teks:''))}</small></div>`}
+$('p').addEventListener('click',e=>{const t=e.target.closest('[data-pesan]');if(!t)return;const teks=t.dataset.pesan||$('tulisPesan').value.trim(),n=sel;if(!teks)return;
+ fetch('/api/pesan?kode='+encodeURIComponent(KODE),{method:'POST',body:JSON.stringify({petak:n,teks})}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{pesanInv={...pesanInv,[n]:d};pesanStatus='✅ Terkirim ke pak tani';render()}).catch(()=>{pesanStatus='Gagal mengirim, coba lagi';render()})});
+/* ---------- album kenangan per musim ---------- */
+function bukaAlbum(id){const o=data[sel],v=(o.riwayat||[]).find(q=>q.id===id);if(!v)return;const H=hasil(v),i=sel;
+ const arsip={...o,arsip:true,pemilik:v.pemilik,tanam:v.tanam,lama:Math.max(1,Math.round((new Date(v.panen)-new Date(v.tanam))/864e5))||60,foto:(o.foto||[]).filter(f=>f.musim===v.tanam)};
+ const br=(a,b)=>`<div class="r"><span>${a}</span><b>${b}</b></div>`,el=document.createElement('div');el.id='album';
+ el.innerHTML=`<div class="isi"><button class="rt" data-a="tutup">✕ Tutup</button><h2>📖 Kebun ${esc(v.pemilik||'Bawang')}</h2><small>Petak ${i+1} · ${tglID(v.tanam)} – ${tglID(v.panen)}</small>`
+  +`<div class="card">${br('Hasil panen',angka(+v.kg||0)+' kg')}${br('Harga jual per kg',rp(+v.harga||0))}${v.milik==='sendiri'?br('Untung bersih',rp(H.bersih)):br('Bagian investor',rp(H.investor))+br('Diterima investor',rp(+v.dibayar||0))}${v.catatan?`<small>📝 ${esc(v.catatan)}</small>`:''}</div>`
+  +`<div class="g3">${arsip.foto.map(f=>`<figure><img data-f="${esc(f.id)}" alt="${esc(f.cat)}"><figcaption>${esc(f.h||f.tgl)}</figcaption></figure>`).join('')}</div>`
+  +(arsip.foto.length?'<button class="rt" data-a="video">🎞️ Buat video kenangan</button><small class="ket" id="astat"></small><div id="ahasil"></div>':'<small class="ket">Tidak ada foto pada musim ini.</small>')+'</div>';
+ document.body.appendChild(el);
+ el.querySelectorAll('img[data-f]').forEach(async im=>{const id=im.dataset.f;try{if(!cache[id]){const j=await(await fetch('/api/foto?id='+encodeURIComponent(id)+'&kode='+encodeURIComponent(KODE),{headers:auth()})).json();if(!j.data)throw 0;cache[id]=j.data}im.src=cache[id]}catch(_){im.alt='Foto tidak bisa dibuka'}});
+ el.onclick=async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,lapor=x=>{el.querySelector('#astat').textContent=x};
+  if(a==='tutup')return el.remove();
+  if(a==='bagi'){try{await navigator.share({files:[media.file]})}catch(x){if(x.name!=='AbortError')lapor('Tidak bisa dibagikan langsung. Ketuk Simpan.')}return}
+  t.disabled=true;try{await buatVideo(arsip,lapor);lapor('');el.querySelector('#ahasil').innerHTML=`<video class="hasil" src="${media.url}" controls playsinline muted></video><div class="dua"><button class="rt" data-a="bagi">📤 Bagikan</button><a class="rt" href="${media.url}" download="${media.file.name}">⬇️ Simpan</a></div>`}catch(x){lapor(x.message||'Gagal membuat video')}t.disabled=false}}
+$('p').addEventListener('click',e=>{const t=e.target.closest('[data-album]');if(t)bukaAlbum(t.dataset.album)});
 function ringkas(){
  const semua=data.map((o,i)=>({o,i,h:hariKe(o),p:prog(o)})),aktif=semua.filter(q=>q.o.tanam).map(q=>({...q,sisa:Math.max(0,(q.o.lama||60)-q.h)})).sort((a,b)=>a.sisa-b.sisa);
  /* tugas hari ini: petak dengan tugas sama digabung jadi satu baris */
@@ -877,7 +907,7 @@ function render(){const o=data[sel]||{};let h=contoh?'<div class="card">Mode con
  if(DIADMIN&&ADM&&!tab&&!massal&&o.pemilik&&o.tanam&&!edit)h+=`<button id="cp">${lapor===sel?'Batal':'🧺 Catat panen'}</button>`;
  if(!tab&&!(DIADMIN&&ADM)&&(info.wa||UJI))h+=`<a class="tanya" target="_blank" rel="noopener" href="https://wa.me/${info.wa}?text=${encodeURIComponent('Halo, saya mau tanya soal Petak '+(sel+1)+'.')}">💬 Tanya pengelola</a>`;
  if(tab)h+=ringkas();else if(massal&&DIADMIN&&ADM)h+=formMassal();else if(edit){const jenis=o.milik==='sendiri'?'sendiri':o.porsi==100?'investor':'bagi';h+='<div class="card form edit"><label>Kepemilikan<select id="f_jenis">'+[['bagi','Bagi hasil'],['investor','100% investor'],['sendiri','100% pengelola (milik sendiri)']].map(([k,l])=>`<option value="${k}"${k===jenis?' selected':''}>${l}</option>`).join('')+'</select></label>'+F.filter(q=>!SERING.includes(q[0])).map(([k,l,t])=>`<label>${({pemilik:'Pemilik',ket:'Catatan',tanam:'Tgl tanam'})[k]||l}<input id="f_${k}" type="${t}" value="${esc(o[k])}"></label>`).join('')+'<button id="ok">Simpan</button></div>'}
- else h+=lapor===sel?formPanen(o):(DIADMIN&&ADM?kartuKirim(o):'')+kabarKebun(o)+kartuMedia(o)+detail(o)+(DIADMIN&&ADM?kartuPupuk(o):'');
+ else h+=lapor===sel?formPanen(o):(DIADMIN&&ADM?kartuKirim(o):'')+kartuPesan(o)+kabarKebun(o)+kartuMedia(o)+detail(o)+(DIADMIN&&ADM?kartuPupuk(o):'');
  if(ADM&&o.kode&&!tab)h+=`<div class="card"><small>Tautan investor: <b>${location.origin}/?kode=${esc(o.kode)}</b></small></div>`;
  if(DIADMIN&&!ADM&&!contoh)h='<div class="card"><input id="pw" type="password" placeholder="Password admin"><button id="in">Masuk admin</button></div>'+h;
  if(info.cuaca)h+='<small>Cuaca: <a href="https://api.met.no" target="_blank" rel="noopener">MET Norway</a> (CC BY 4.0)</small>';
