@@ -111,7 +111,7 @@ figure{flex-basis:86%}
 .dua{display:flex;gap:6px}.rt{flex:1;margin-top:8px;padding:8px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);color:inherit;font:inherit;font-weight:700}
 #pesan,#contoh{width:100%;box-sizing:border-box;margin-top:8px;padding:8px;font:inherit;font-size:16px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:inherit}
 .hasil{display:block;max-width:100%;max-height:60vh;margin:8px auto 0;border-radius:12px}a.rt{display:block;text-align:center;text-decoration:none;box-sizing:border-box}.sibuk [data-media]{opacity:.5}
-.opsi{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13.5px}.opsi input{width:18px;height:18px;margin:0}
+.opsi-baris{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px}.opsi{display:flex;gap:5px;align-items:center;margin:0;font-size:13px}.opsi input{width:16px;height:16px;margin:0}
 </style></head><body><main><canvas id="c" role="img" aria-label="Sembilan petak ladang bawang, ketuk untuk melihat detail"></canvas><nav id="tabs"><button>🌾 Detail Petak</button><button>📋 Aktivitas</button><button id="tm"></button></nav><div id="p"></div></main><div id="lb" role="dialog" aria-label="Foto progres"><small id="lbt"></small><img id="lbi" alt="Foto progres ladang"><div><button id="lbp">‹ Sebelumnya</button><button id="lbx">Tutup</button><button id="lbn">Berikutnya ›</button></div></div>
 <script>
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d');
@@ -729,8 +729,7 @@ const mediaOpsi={nama:true,uang:false};
 function progresUang(o){const H=hitung(o),utama=o.milik==='sendiri'?H.bersih:H.investor,lama=o.lama||60,bagian=Math.max(0,Math.min(hariKe(o),lama))/lama;return{utama,kini:utama*bagian,bagian}}
 function blokUang(g,o,y){const {utama,kini,bagian}=progresUang(o);
  tulis(g,utama<0?'Perkiraan rugi saat panen':'Perkiraan penghasilan saat panen',y,40,'#bfe8c9');tulis(g,rp(utama),y+90,80,'#ffd13f');
- g.fillStyle='#ffffff30';g.fillRect(140,y+135,800,22);g.fillStyle='#ffd13f';g.fillRect(140,y+135,800*bagian,22);
- tulis(g,'Progres '+Math.round(bagian*100)+'% · '+rp(Math.round(kini)),y+220,40);tulis(g,'Hanya perkiraan, belum uang diterima',y+280,32,'#bfe8c9')}
+ tulis(g,'Progres '+Math.round(bagian*100)+'% · '+rp(Math.round(kini)),y+170,40);tulis(g,'Hanya perkiraan, belum uang diterima',y+230,32,'#bfe8c9')}
 const pakaiUang=o=>mediaOpsi.uang&&o.tanam&&o.pemilik;
 const KW=1080,KH=1920;
 const fotoMusim=o=>{const f=o.foto||[],kini=f.filter(q=>!q.musim);return (kini.length?kini:f.filter(q=>q.musim===f[f.length-1]?.musim)).slice(-30)};
@@ -763,13 +762,7 @@ function layar(g,o,a){latarCerita(g);const t=a.t||0,lama=o.lama||60,uang=a.uang&
  g.restore();g.globalAlpha=a.alpha??1;g.strokeStyle='#ffffffd0';g.lineWidth=6;g.beginPath();g.roundRect(X,Y,W,T,48);g.stroke();
  tulis(g,a.kalimat,Y+T+95,46);
  if(uang)blokUang(g,o,1430);else tulis(g,a.kaki,1600,52,'#ffd13f');
- g.globalAlpha=1;
- // garis waktu dari tanam sampai panen
- const p=a.hari==null?0:Math.max(0,Math.min(1,a.hari/lama)),garis=(x2,w)=>{g.fillStyle=w;g.beginPath();g.roundRect(100,1790,x2,14,7);g.fill()};
- garis(880,'#ffffff30');garis(Math.max(14,880*p),'#ffd13f');
- ['🟤','🌱','🌿','🧅','🎉'].forEach((e,i)=>{g.font='44px system-ui';g.textAlign='center';g.globalAlpha=p>=i/4-.01?1:.35;g.fillText(e,100+220*i,1765)});g.globalAlpha=1;
- g.fillStyle='#fff';g.beginPath();g.arc(100+880*p,1797,18+Math.sin(t*5)*3,0,7);g.fill();
- g.font='700 30px system-ui';g.fillStyle='#bfe8c9';g.textAlign='left';g.fillText('Tanam',80,1860);g.textAlign='right';g.fillText('Panen',1000,1860)}
+ g.globalAlpha=1;}
 // adegan ladang beranimasi (kanvas web yang sedang bergerak)
 function adeganLadang(o,t,alpha){const h=hariKe(o),sisa=(o.lama||60)-h,ada=o.tanam&&h>=0;
  return{t,alpha,ladang:true,gambar:c,uang:true,judul:ada?'Hari ke-'+h:'Panen selesai',sub:'Petak '+(sel+1)+(o.tanam?' · Tanam '+tglID(o.tanam):''),
@@ -798,7 +791,7 @@ async function buatVideo(o,lapor){
  simpanMedia(new Blob(potong,{type:jenis}),'timelapse-petak-'+(sel+1)+'.'+(jenis.includes('mp4')?'mp4':'webm'))}
 function kartuMedia(o){if(o.pemilik===undefined||(!fotoMusim(o).length&&!o.tanam))return '';const m=media&&media.petak===sel?media:null;
  return `<div class="card"><details ${mediaBuka?'open':''} ontoggle="mediaBuka=this.open"><summary><b>🎬 Video dan kartu cerita</b></summary>`
- +[['nama','Tampilkan nama pemilik'],['uang','Tampilkan progres perkiraan penghasilan']].map(([k,l])=>`<label class="opsi"><input type="checkbox" data-opsi="${k}" ${mediaOpsi[k]?'checked':''}> ${l}</label>`).join('')+`<div class="dua">`
+ +'<div class="opsi-baris"><small>Tampilkan:</small>'+[['nama','👤 Nama'],['uang','💰 Penghasilan']].map(([k,l])=>`<label class="opsi"><input type="checkbox" data-opsi="${k}" ${mediaOpsi[k]?'checked':''}> ${l}</label>`).join('')+`</div><div class="dua">`
  +(fotoMusim(o).length?'<button class="rt" data-media="video">🎞️ Buat video</button>':'')+(o.tanam&&hariKe(o)>=0?'<button class="rt" data-media="kartu">🖼️ Buat kartu</button>':'')+`</div><small class="ket" id="mstat">${esc(mediaSibuk)}</small>`
  +(m?(m.file.type.startsWith('video')?`<video class="hasil" src="${m.url}" controls playsinline muted></video>`:`<img class="hasil" src="${m.url}" alt="Kartu cerita">`)
   +`<div class="dua"><button class="rt" data-media="bagi">📤 Bagikan</button><a class="rt" href="${m.url}" download="${m.file.name}">⬇️ Simpan</a></div>`:'')+'</details></div>'}
