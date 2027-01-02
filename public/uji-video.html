@@ -1,0 +1,28 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Uji video</title>
+<style>body{font:16px system-ui;margin:16px}button{display:block;width:100%;padding:12px;margin-top:8px;font:inherit}canvas{width:90px;margin-top:8px}pre{white-space:pre-wrap;word-break:break-word}</style>
+<h3>Uji video HP</h3><p>Ketuk satu per satu dari atas. Kalau halaman macet, buka lagi halaman ini lalu lanjut ke tombol berikutnya. Setelah selesai, kirim tangkapan layarnya.</p>
+<div id="t"></div><pre id="h"></pre><canvas id="c"></canvas>
+<script>
+const UJI={gambar:'1. Gambar saja',rekam:'2. Rekam MP4 (cara lama)',kode:'3. Susun MP4 (cara baru)',kecil:'4. Rekam MP4 ukuran kecil'};
+const $=i=>document.getElementById(i),ambil=()=>{try{return JSON.parse(localStorage.getItem('ujiVideo'))||{}}catch(_){return{}}},catat=(k,v)=>{const a=ambil();a[k]=v;try{localStorage.setItem('ujiVideo',JSON.stringify(a))}catch(_){}tampil()};
+function tampil(){const a=ambil();$('h').textContent=Object.entries(UJI).map(([k,n])=>n+': '+(a[k]||'belum')).join('\n')+'\n\n'+navigator.userAgent}
+const jeda=ms=>new Promise(ok=>setTimeout(ok,ms));
+async function uji(k){const c=$('c');c.width=k==='kecil'?240:480;c.height=k==='kecil'?426:854;const g=c.getContext('2d');let tahap='mulai';
+ const lapor=x=>{tahap=x;catat(k,'MACET/berhenti saat '+x)};
+ const gambar=i=>{g.fillStyle='#17594a';g.fillRect(0,0,c.width,c.height);g.fillStyle='#ffd13f';g.fillRect(i*4%c.width,100,60,60);g.font='32px system-ui';g.fillText('bingkai '+i,20,60)};
+ const putar=async f=>{for(let i=0;i<60;i++){if(i%10===0)lapor('bingkai '+i);gambar(i);if(f)await f(i);await jeda(50)}};
+ try{lapor('persiapan');gambar(0);
+  if(k==='gambar')await putar();
+  else if(k==='kode'){lapor('memuat pustaka');await new Promise((ok,no)=>{const s=document.createElement('script');s.src='/mp4-muxer.js';s.onload=ok;s.onerror=()=>no(new Error('mp4-muxer.js tidak ada'));document.head.appendChild(s)});
+   const m=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:c.width,height:c.height},fastStart:'in-memory'});let rusak;
+   const e=new VideoEncoder({output:(a,b)=>m.addVideoChunk(a,b),error:x=>rusak=x});lapor('menyalakan encoder');
+   e.configure({codec:'avc1.42001f',width:c.width,height:c.height,bitrate:1e6,framerate:20,avc:{format:'avc'}});
+   await putar(i=>{if(rusak)throw rusak;const f=new VideoFrame(c,{timestamp:i*50000,duration:50000});e.encode(f,{keyFrame:i===0});f.close()});
+   lapor('menutup video');await e.flush();m.finalize();e.close();if(m.target.buffer.byteLength<1000)throw new Error('hasil kosong')}
+  else{lapor('menyalakan perekam');const t='video/mp4;codecs=avc1.42E01F';if(!MediaRecorder.isTypeSupported(t))throw new Error('MP4 tidak didukung');
+   const r=new MediaRecorder(c.captureStream(20),{mimeType:t,videoBitsPerSecond:1e6});let n=0,rusak;r.ondataavailable=e=>n+=e.data.size;r.onerror=e=>rusak=e.error||new Error('perekam error');const usai=new Promise(ok=>r.onstop=ok);r.start(1000);
+   await putar(()=>{if(rusak)throw rusak});lapor('menutup video');r.stop();await usai;if(n<1000)throw new Error('hasil kosong')}
+  catat(k,'BERHASIL')}catch(x){catat(k,'GAGAL saat '+tahap+': '+(x&&x.message||x))}}
+for(const[k,n]of Object.entries(UJI)){const b=document.createElement('button');b.textContent=n;b.onclick=async()=>{b.disabled=true;await uji(k);b.disabled=false};$('t').appendChild(b)}
+tampil();
+</script></html>

@@ -820,13 +820,14 @@ async function rekamVideo(o,lapor){
  // Bila sebuah cara pernah membuat tab macet, tandanya tersisa dan percobaan berikutnya memakai cara lain.
  let macet='';try{const jalan=localStorage.getItem('rekamJalan')||(localStorage.getItem('rekamVideo')&&'rekam');if(jalan){localStorage.setItem('rekamMacet',jalan);localStorage.removeItem('rekamJalan');localStorage.removeItem('rekamVideo')}macet=localStorage.getItem('rekamMacet')||''}catch(_){}
  const bisaKode=!!(window.VideoEncoder&&window.VideoFrame),tipe=window.MediaRecorder&&HTMLCanvasElement.prototype.captureStream?TIPE_VIDEO.filter(t=>MediaRecorder.isTypeSupported(t)):[];
- if(!bisaKode&&!tipe.length)throw new Error('Browser ini belum bisa membuat video MP4. Perbarui dan buka tautan kebun di Chrome (bukan dari dalam WhatsApp), lalu coba lagi.');
+ const android=/Android/i.test(navigator.userAgent);
+ if(!android&&!bisaKode&&!tipe.length)throw new Error('Browser ini belum bisa membuat video MP4. Perbarui dan buka tautan kebun di Chrome (bukan dari dalam WhatsApp), lalu coba lagi.');
  const cara=[bisaKode&&'kode',tipe.length&&'rekam'].filter(Boolean).sort((a,b)=>(a===macet)-(b===macet));
  // ukuran kecil hanya bila cara yang dipakai sekarang terpaksa yang kedua setelah macet
- const hemat=macet==='kode'||(!!macet&&cara[0]===macet);
+ const hemat=!android&&(macet==='kode'||(!!macet&&cara[0]===macet));
  const kecil=document.createElement('canvas');kecil.width=hemat?480:720;kecil.height=hemat?854:1280;
  const g=kecil.getContext('2d',{alpha:false,willReadFrequently:true});g.setTransform(kecil.width/KW,0,0,kecil.height/KH,0,0);g.ringan=true;
- if(macet)lapor('Percobaan sebelumnya macet, sekarang memakai cara lain…');
+ if(macet&&!android)lapor('Percobaan sebelumnya macet, sekarang memakai cara lain…');
  const slide=[];for(const f of fotoMusim(o)){lapor('Memuat foto '+(slide.length+1)+'…');
   try{if(!cache[f.id]){const j=await(await fetch('/api/foto?id='+encodeURIComponent(f.id)+'&kode='+encodeURIComponent(KODE),{headers:auth()})).json();if(!j.data)continue;cache[f.id]=j.data}
   slide.push({f,im:await kecilkan(await muatGambar(cache[f.id]))})}catch(_){}} // foto rusak dilewati
@@ -841,11 +842,24 @@ async function rekamVideo(o,lapor){
    kalimat:f.cat||'Foto progres kebun',kaki:'Foto '+(i+1)+' dari '+slide.length+(sisa>0?' · '+sisa+' hari menuju panen':''),hari:h})};
  const fps=hemat?12:20,tandai=v=>{try{v?localStorage.setItem('rekamJalan',v):localStorage.removeItem('rekamJalan')}catch(_){}};
  const simpan=blob=>simpanMedia(new Blob([blob],{type:'video/mp4'}),'timelapse-petak-'+(sel+1)+'.mp4');
+ if(android)return simpan(await rekamLunak(kecil,gambar_,total,lapor));
  // bila satu cara gagal di HP ini, coba cara berikutnya
  for(const c of cara)for(const t of c==='kode'?['']:tipe){let blob;tandai(c);
   try{blob=c==='kode'?await rekamKode(kecil,gambar_,total,lapor,fps):await rekamSekali(kecil,gambar_,total,t,lapor,fps)}catch(x){console.warn(c,t,x);tandai();lapor('Mencoba cara lain…');continue}
   tandai();return simpan(blob)}
  throw new Error('Video gagal dibuat di HP ini. Coba perbarui Chrome, tutup aplikasi lain, lalu ulangi.')}
+const muatSkrip=src=>new Promise((ok,gagal)=>{const q=document.createElement('script');q.src=src;q.onload=ok;q.onerror=()=>{q.remove();gagal(new Error('pustaka video gagal dimuat, periksa sinyal'))};document.head.appendChild(q)});
+// Android: MP4 disusun oleh program sendiri (WebAssembly), tanpa perekam atau encoder bawaan HP. Lebih lambat.
+async function rekamLunak(kv,bingkai,total,lapor){
+ lapor('Menyiapkan pembuat video…');if(!window.HME)await muatSkrip('/h264-lunak.js');
+ const g=kv.getContext('2d'),e=await HME.createH264MP4Encoder(),fps=12,n=Math.ceil(total*fps),jeda=ms=>new Promise(ok=>setTimeout(ok,ms));
+ try{e.width=kv.width;e.height=kv.height;e.frameRate=fps;e.quantizationParameter=28;e.speed=10;e.groupOfPictures=fps*2;e.initialize();
+  const mulai=performance.now();
+  for(let i=0;i<n;i++){bingkai(i/fps);e.addFrameRgba(g.getImageData(0,0,kv.width,kv.height).data);
+   lapor('Membuat video '+Math.round(i/n*100)+'%. Jangan tutup layar.');
+   await jeda(Math.max(0,mulai+(i+1)*1000/fps-performance.now()))}
+  e.finalize();return new Blob([e.FS.readFile(e.outputFilename)],{type:'video/mp4'})
+ }finally{e.delete()}}
 const muatMuxer=()=>window.Mp4Muxer?Promise.resolve():new Promise((ok,gagal)=>{const q=document.createElement('script');q.src='/mp4-muxer.js';q.onload=ok;q.onerror=()=>{q.remove();gagal(new Error('pustaka video gagal dimuat'))};document.head.appendChild(q)});
 async function rekamKode(kv,bingkai,total,lapor,fps){
  await muatMuxer();let atur;
