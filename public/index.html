@@ -109,6 +109,7 @@ figure{flex-basis:86%}
 .bahan small{text-align:right;font-size:11.5px;overflow:hidden}.bahan.kepala{font-size:11px;font-weight:700;margin-top:8px}
 .bahan button{width:auto;height:28px;min-height:0;margin:0;padding:0;border:0;background:none;color:#d93636}
 .dua{display:flex;gap:6px}.rt{flex:1;margin-top:8px;padding:8px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);color:inherit;font:inherit;font-weight:700}
+#pesan{width:100%;box-sizing:border-box;margin-top:8px;padding:8px;font:inherit;font-size:16px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:inherit}
 </style></head><body><main><canvas id="c" role="img" aria-label="Sembilan petak ladang bawang, ketuk untuk melihat detail"></canvas><nav id="tabs"><button>🌾 Detail Petak</button><button>📋 Aktivitas</button><button id="tm"></button></nav><div id="p"></div></main><div id="lb" role="dialog" aria-label="Foto progres"><small id="lbt"></small><img id="lbi" alt="Foto progres ladang"><div><button id="lbp">‹ Sebelumnya</button><button id="lbx">Tutup</button><button id="lbn">Berikutnya ›</button></div></div>
 <script>
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d');
@@ -691,6 +692,28 @@ $('p').addEventListener('click',e=>{const t=e.target.closest('[data-hapus],[data
   const b=t.closest('.bahan');racik[b.dataset.g].baris.splice(b.dataset.j,1);render()}
  else{if(contoh){t.textContent='Mode contoh: tidak tersimpan';return}
   t.textContent='Menyimpan…';fetch('/api/racik',{method:'POST',headers:auth(),body:JSON.stringify(racik)}).then(r=>{if(!r.ok)throw 0;t.textContent='✅ Tersimpan'}).catch(()=>t.textContent='Gagal, coba lagi')}});
+/* ---------- kirim kabar ke investor (hanya admin, sekali ketuk) ---------- */
+const drafKabar={};let kabarBuka=false;
+const fotoBaru=o=>(o.foto||[]).filter(f=>!f.musim).slice(-1)[0];
+function pesanKabar(o){const h=hariKe(o),sisa=(o.lama||60)-h,f=fotoBaru(o),m=HAMA[o.hama];
+ return [`Hai ${o.pemilik} 🌱`,`Ada kabar dari Petak ${sel+1}. Bawang kita sudah hari ke-${h}, ${h<15?'tunas dan akarnya mulai tumbuh':h<35?'daunnya lagi semangat tumbuh':sisa>0?'umbinya mulai membesar':'sudah siap dipanen 🎉'}.`,
+ f&&f.cat?`Dari kebun hari ini: ${f.cat}`:'',m?`Ada ${m[0].toLowerCase()}, sedang kami tangani ya.`:'',sisa>0?`Sekitar ${sisa} hari lagi panen.`:'',
+ o.kode?`Intip kebunmu di sini: ${location.origin}/?kode=${encodeURIComponent(o.kode)}`:''].filter(Boolean).join('\n')}
+function kartuKirim(o){if(!o.pemilik||!o.tanam||hariKe(o)<0)return '';const f=fotoBaru(o);
+ return `<div class="card"><details ${kabarBuka?'open':''} ontoggle="kabarBuka=this.open"><summary><b>📣 Kabari ${esc(o.pemilik)}</b></summary><textarea id="pesan" rows="6" aria-label="Pesan">${esc(drafKabar[sel]??pesanKabar(o))}</textarea>`
+ +(f?`<button class="rt" data-kirim="foto">📸 Kirim foto terbaru (${esc(f.h)})</button>`:'<small class="ket">Belum ada foto musim ini.</small>')
+ +'<div class="dua"><button class="rt" data-kirim="wa">💬 WhatsApp</button><button class="rt" data-kirim="email">✉️ Email</button></div></details></div>'}
+$('p').addEventListener('input',e=>{if(e.target.id==='pesan')drafKabar[sel]=e.target.value});
+$('p').addEventListener('click',async e=>{const t=e.target.closest('[data-kirim]');if(!t)return;const o=data[sel],teks=$('pesan').value,cara=t.dataset.kirim;
+ if(cara==='wa')return void window.open('https://wa.me/?text='+encodeURIComponent(teks),'_blank');
+ if(cara==='email')return void(location.href='mailto:?subject='+encodeURIComponent('Kabar kebun bawang 🌱')+'&body='+encodeURIComponent(teks));
+ const f=fotoBaru(o);try{
+  if(!cache[f.id]){const j=await(await fetch('/api/foto?id='+encodeURIComponent(f.id),{headers:auth()})).json();cache[f.id]=j.data}
+  const berkas=new File([await(await fetch(cache[f.id])).blob()],'kebun-petak-'+(sel+1)+'.jpg',{type:'image/jpeg'});
+  if(!navigator.canShare||!navigator.canShare({files:[berkas]})){t.textContent='HP ini tidak bisa mengirim foto. Pakai WhatsApp di bawah.';return}
+  try{navigator.clipboard.writeText(teks).catch(()=>{})}catch(_){}
+  await navigator.share({files:[berkas],text:teks})
+ }catch(x){if(x.name!=='AbortError')t.textContent='Gagal, ketuk sekali lagi'}});
 function ringkas(){
  const semua=data.map((o,i)=>({o,i,h:hariKe(o),p:prog(o)})),aktif=semua.filter(q=>q.o.tanam).map(q=>({...q,sisa:Math.max(0,(q.o.lama||60)-q.h)})).sort((a,b)=>a.sisa-b.sisa);
  /* tugas hari ini: petak dengan tugas sama digabung jadi satu baris */
@@ -767,7 +790,7 @@ function render(){const o=data[sel]||{};let h=contoh?'<div class="card">Mode con
  if(DIADMIN&&ADM&&!tab&&!massal&&o.pemilik&&o.tanam&&!edit)h+=`<button id="cp">${lapor===sel?'Batal':'🧺 Catat panen'}</button>`;
  if(!tab&&!(DIADMIN&&ADM)&&(info.wa||UJI))h+=`<a class="tanya" target="_blank" rel="noopener" href="https://wa.me/${info.wa}?text=${encodeURIComponent('Halo, saya mau tanya soal Petak '+(sel+1)+'.')}">💬 Tanya pengelola</a>`;
  if(tab)h+=ringkas();else if(massal&&DIADMIN&&ADM)h+=formMassal();else if(edit){const jenis=o.milik==='sendiri'?'sendiri':o.porsi==100?'investor':'bagi';h+='<div class="card form edit"><label>Kepemilikan<select id="f_jenis">'+[['bagi','Bagi hasil'],['investor','100% investor'],['sendiri','100% pengelola (milik sendiri)']].map(([k,l])=>`<option value="${k}"${k===jenis?' selected':''}>${l}</option>`).join('')+'</select></label>'+F.filter(q=>!SERING.includes(q[0])).map(([k,l,t])=>`<label>${({pemilik:'Pemilik',ket:'Catatan',tanam:'Tgl tanam'})[k]||l}<input id="f_${k}" type="${t}" value="${esc(o[k])}"></label>`).join('')+'<button id="ok">Simpan</button></div>'}
- else h+=lapor===sel?formPanen(o):kabarKebun(o)+detail(o)+(DIADMIN&&ADM?kartuPupuk(o):'');
+ else h+=lapor===sel?formPanen(o):(DIADMIN&&ADM?kartuKirim(o):'')+kabarKebun(o)+detail(o)+(DIADMIN&&ADM?kartuPupuk(o):'');
  if(ADM&&o.kode&&!tab)h+=`<div class="card"><small>Tautan investor: <b>${location.origin}/?kode=${esc(o.kode)}</b></small></div>`;
  if(DIADMIN&&!ADM&&!contoh)h='<div class="card"><input id="pw" type="password" placeholder="Password admin"><button id="in">Masuk admin</button></div>'+h;
  if(info.cuaca)h+='<small>Cuaca: <a href="https://api.met.no" target="_blank" rel="noopener">MET Norway</a> (CC BY 4.0)</small>';
