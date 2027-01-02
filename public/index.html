@@ -744,11 +744,37 @@ function kalimatTani(o){const h=hariKe(o),d=basah()?['Hujan turun, saluran air k
  :h<15?['Tunas kecilnya sudah mulai menyapa.','Pelan-pelan akarnya makin kuat.']:h<35?['Daunnya makin hijau dan tinggi.','Hari ini kebunnya segar sekali.']:['Umbinya mulai gemuk, sabar ya.','Panen sudah makin dekat.'];
  return d[new Date().getDate()%d.length]}
 function simpanMedia(blob,nama){if(media)URL.revokeObjectURL(media.url);media={petak:sel,url:URL.createObjectURL(blob),file:new File([blob],nama,{type:blob.type})}}
-async function buatKartu(o){const [k,g]=kanvas();latarCerita(g);const h=hariKe(o),sisa=(o.lama||60)-h;
- tulis(g,mediaOpsi.nama&&o.pemilik?'Kebun '+o.pemilik+' 🌱':'Kebun Bawang 🌱',170,56,'#bfe8c9');tulis(g,'Hari ke-'+h,330,150);
- if(pakaiUang(o)){gambarMuat(g,c,90,380,900,760);tulis(g,'👨‍🌾 “'+kalimatTani(o)+'”',1230,44);blokUang(g,o,1430)}else{
- gambarMuat(g,c,40,430,1000,1000);
- const y=tulis(g,'👨‍🌾 “'+kalimatTani(o)+'”',1560,52);tulis(g,sisa>0?sisa+' hari lagi panen':'Waktunya panen 🎉',y+140,46,'#ffd13f')}
+// hari ke berapa sebuah foto; bila tidak tercatat, dihitung dari tanggal foto dan tanggal tanam
+function hariFoto(f,o){const n=String(f.h||'').match(/\d+/);if(n)return +n[0];
+ const t=f.musim||o.tanam,m=String(f.tgl||'').match(/(\d+)\s+(\p{L}+)/u),bln=['jan','feb','mar','apr','mei','jun','jul','agu','sep','okt','nov','des'].indexOf((m?.[2]||'').slice(0,3).toLowerCase());
+ if(!t||bln<0)return null;const awal=new Date(t+'T00:00'),d=new Date(awal.getFullYear(),bln,+m[1]);if(d<awal-30*864e5)d.setFullYear(d.getFullYear()+1);
+ const h=Math.round((d-awal)/864e5);return h>=0&&h<=200?h:null}
+// satu layar bergaya kartu, dipakai untuk kartu cerita dan setiap adegan video
+// a: {judul, sub, gambar, ladang, zoom, kalimat, kaki, hari, t, alpha, uang}
+function layar(g,o,a){latarCerita(g);const t=a.t||0,lama=o.lama||60,uang=a.uang&&pakaiUang(o);
+ for(let i=0;i<26;i++){const x0=(i*233)%KW,y0=KH-((i*419+t*(18+i%5*9))%KH);g.fillStyle=i%3?'#bfe8c91c':'#ffd13f24';g.beginPath();g.arc(x0+Math.sin(t+i)*18,y0,4+i%4*3,0,7);g.fill()}
+ tulis(g,mediaOpsi.nama&&o.pemilik?'Kebun '+o.pemilik+' 🌱':'Kebun Bawang 🌱',130,54,'#bfe8c9');
+ g.globalAlpha=a.alpha??1;tulis(g,a.judul,275,126);tulis(g,a.sub,345,36,'#ffd13f');
+ const X=60,Y=390,W=960,T=uang?780:960,im=a.gambar;
+ g.save();g.shadowColor='#0009';g.shadowBlur=50;g.shadowOffsetY=20;g.fillStyle='#103d32';g.beginPath();g.roundRect(X,Y,W,T,48);g.fill();g.restore();
+ g.save();g.beginPath();g.roundRect(X,Y,W,T,48);g.clip();
+ const penuh=Math.max(W/im.width,T/im.height),muat=Math.min(W/im.width,T/im.height),gbr=(sk,al)=>{const l=im.width*sk,h=im.height*sk;g.globalAlpha=(a.alpha??1)*al;g.drawImage(im,X+(W-l)/2,Y+(T-h)/2,l,h)};
+ if(a.ladang&&penuh/muat<1.2)gbr(penuh,1);else{gbr(penuh*1.1,.35);gbr(muat*(a.zoom||1),1)}
+ g.restore();g.globalAlpha=a.alpha??1;g.strokeStyle='#ffffffd0';g.lineWidth=6;g.beginPath();g.roundRect(X,Y,W,T,48);g.stroke();
+ tulis(g,a.kalimat,Y+T+95,46);
+ if(uang)blokUang(g,o,1430);else tulis(g,a.kaki,1600,52,'#ffd13f');
+ g.globalAlpha=1;
+ // garis waktu dari tanam sampai panen
+ const p=a.hari==null?0:Math.max(0,Math.min(1,a.hari/lama)),garis=(x2,w)=>{g.fillStyle=w;g.beginPath();g.roundRect(100,1790,x2,14,7);g.fill()};
+ garis(880,'#ffffff30');garis(Math.max(14,880*p),'#ffd13f');
+ ['🟤','🌱','🌿','🧅','🎉'].forEach((e,i)=>{g.font='44px system-ui';g.textAlign='center';g.globalAlpha=p>=i/4-.01?1:.35;g.fillText(e,100+220*i,1765)});g.globalAlpha=1;
+ g.fillStyle='#fff';g.beginPath();g.arc(100+880*p,1797,18+Math.sin(t*5)*3,0,7);g.fill();
+ g.font='700 30px system-ui';g.fillStyle='#bfe8c9';g.textAlign='left';g.fillText('Tanam',80,1860);g.textAlign='right';g.fillText('Panen',1000,1860)}
+// adegan ladang beranimasi (kanvas web yang sedang bergerak)
+function adeganLadang(o,t,alpha){const h=hariKe(o),sisa=(o.lama||60)-h,ada=o.tanam&&h>=0;
+ return{t,alpha,ladang:true,gambar:c,uang:true,judul:ada?'Hari ke-'+h:'Panen selesai',sub:'Petak '+(sel+1)+(o.tanam?' · Tanam '+tglID(o.tanam):''),
+  kalimat:'👨‍🌾 “'+(ada?kalimatTani(o):'Terima kasih sudah menemani sampai panen.')+'”',kaki:!ada?'Sampai musim berikutnya 🎉':sisa>0?sisa+' hari lagi panen':'Waktunya panen 🎉',hari:ada?h:o.lama||60}}
+async function buatKartu(o){const [k,g]=kanvas();layar(g,o,adeganLadang(o,0,1));
  simpanMedia(await new Promise(ok=>k.toBlob(ok,'image/png')),'cerita-petak-'+(sel+1)+'.png')}
 async function buatVideo(o,lapor){
  const tipe=window.MediaRecorder&&['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
@@ -757,18 +783,14 @@ async function buatVideo(o,lapor){
   if(!cache[f.id]){const j=await(await fetch('/api/foto?id='+encodeURIComponent(f.id)+'&kode='+encodeURIComponent(KODE),{headers:auth()})).json();if(!j.data)continue;cache[f.id]=j.data}
   slide.push({f,im:await muatGambar(cache[f.id])})}
  if(!slide.length)throw new Error('Belum ada foto untuk dibuat video');
- const LAMA=1.6,BUKA=mediaOpsi.uang?5:3.5,total=BUKA+slide.length*LAMA+2.5;
- const gambar_=t=>{latarCerita(g);
-  if(t<BUKA){const uang=pakaiUang(o),y=uang?230:560,sisa=(o.lama||60)-hariKe(o);
-   tulis(g,mediaOpsi.nama&&o.pemilik?'Kebun '+o.pemilik:'Kebun Bawang',y,100);tulis(g,'Dari bibit sampai panen 🌱',y+110,54,'#bfe8c9');
-   g.fillStyle='#ffffff18';g.fillRect(90,y+190,900,470);tulis(g,'Petak '+(sel+1),y+290,64,'#ffd13f');
-   if(o.tanam){tulis(g,'Tanam: '+tglID(o.tanam),y+390,46);tulis(g,'Sekarang hari ke-'+Math.max(0,hariKe(o)),y+480,46);tulis(g,sisa>0?sisa+' hari lagi panen':'Siap panen 🎉',y+570,46)}else tulis(g,'Musim panen sudah selesai 🎉',y+430,46);
-   if(uang)blokUang(g,o,y+780);return}
-  const i=Math.floor((t-BUKA)/LAMA);
-  if(i>=slide.length){const sisa=(o.lama||60)-hariKe(o),selesai=!fotoMusim(o).some(f=>!f.musim);tulis(g,selesai?'Panen! 🎉':sisa>0?sisa+' hari lagi panen':'Siap panen 🎉',940,100,'#ffd13f');return}
-  const {f,im}=slide[i],u=(t-BUKA)/LAMA-i;g.globalAlpha=Math.min(1,u*5);gambarMuat(g,im,0,260,KW,1360,1+u*.07);g.globalAlpha=1;
-  tulis(g,'Hari ke-'+String(f.h).replace(/\D/g,''),170,100);tulis(g,f.cat||'',1720,46);
-  g.fillStyle='#ffd13f';g.fillRect(0,KH-14,KW*(i+u)/slide.length,14)};
+ const BUKA=5,LAMA=2.4,AKHIR=4,total=BUKA+slide.length*LAMA+AKHIR;
+ const muncul=u=>Math.min(1,.15+u*2.2);
+ const gambar_=t=>{const i=Math.floor((t-BUKA)/LAMA);
+  if(t<BUKA)return layar(g,o,adeganLadang(o,t,muncul(t)));
+  if(i>=slide.length)return layar(g,o,adeganLadang(o,t,muncul(t-BUKA-slide.length*LAMA)));
+  const {f,im}=slide[i],u=t-BUKA-i*LAMA,h=hariFoto(f,o),sisa=h==null?null:(o.lama||60)-h;
+  layar(g,o,{t,alpha:muncul(u),gambar:im,zoom:1+u/LAMA*.07,judul:h==null?(f.tgl||'Progres'):'Hari ke-'+h,sub:'Petak '+(sel+1)+(h==null?'':' · '+(f.tgl||'')),
+   kalimat:f.cat||'Foto progres kebun',kaki:'Foto '+(i+1)+' dari '+slide.length+(sisa>0?' · '+sisa+' hari menuju panen':''),hari:h})};
  gambar_(0);const aliran=k.captureStream(30),rek=new MediaRecorder(aliran,{mimeType:tipe,videoBitsPerSecond:5e6}),potong=[];
  rek.ondataavailable=e=>e.data.size&&potong.push(e.data);const selesai=new Promise(ok=>rek.onstop=ok);rek.start();
  await new Promise(ok=>{const mulai=performance.now(),jalan=()=>{const t=(performance.now()-mulai)/1000;if(t>=total)return ok();gambar_(t);lapor('Merekam video '+Math.round(t/total*100)+'%. Jangan tutup layar.');requestAnimationFrame(jalan)};jalan()});
