@@ -109,12 +109,14 @@ figure{flex-basis:86%}
 .bahan small{text-align:right;font-size:11.5px;overflow:hidden}.bahan.kepala{font-size:11px;font-weight:700;margin-top:8px}
 .bahan button{width:auto;height:28px;min-height:0;margin:0;padding:0;border:0;background:none;color:#d93636}
 .dua{display:flex;gap:6px}.rt{flex:1;margin-top:8px;padding:8px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);color:inherit;font:inherit;font-weight:700}
+.nyawa{height:10px;border-radius:9px;background:var(--ln);overflow:hidden;margin-top:10px}.nyawa i{display:block;height:100%;transition:width .6s}
+.rawat{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.rawat button{position:relative;margin:0;padding:8px 0;width:auto;min-width:0;font-size:11px;font-weight:600;border:1px solid var(--ln);border-radius:12px;background:var(--sf);color:inherit}
+.rawat span{display:block;font-size:22px;line-height:1.3}.rawat button:disabled span{opacity:.45}.rawat .perlu{border:2px solid #e0a100;background:#ffd13f33}.rawat i{position:absolute;top:2px;right:4px;font-style:normal;font-size:11px;color:#2f9e5b}
 #pesan,#contoh,#isiDoa,#isiBawaan{width:100%;box-sizing:border-box;margin-top:8px;padding:8px;font:inherit;font-size:16px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:inherit}
 .hasil{display:block;max-width:100%;max-height:60vh;margin:8px auto 0;border-radius:12px}a.rt{display:block;text-align:center;text-decoration:none;box-sizing:border-box}.sibuk [data-media]{opacity:.5}
 .opsi-baris{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:8px}.opsi-baris>small{width:100%}.opsi{display:flex;gap:5px;align-items:center;margin:0;font-size:13px}.opsi input{width:16px;height:16px;margin:0}
 #album{position:fixed;inset:0;z-index:60;overflow:auto;background:var(--sf);padding:env(safe-area-inset-top,0) 14px 24px}#album .isi{max-width:520px;margin:0 auto}
-.lencana{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:8px}.lencana button{margin:0;padding:4px 0;font-size:18px;border:1px solid var(--ln);border-radius:9px;background:var(--sf);opacity:.4;width:auto}.lencana button.dapat{opacity:1;border-color:#f5b300;background:#f5b30022}
-[data-game]{padding:6px;margin-top:6px;font-size:13px}#tebakKg{margin:6px 0 0;padding:6px 10px;font-size:16px}
+[data-game]{padding:6px;margin-top:6px;font-size:13px}[id^=isi_]{margin:6px 0 0;padding:6px 10px;font-size:16px}
 .rt:disabled{opacity:.6}
 </style></head><body><main><canvas id="c" role="img" aria-label="Sembilan petak ladang bawang, ketuk untuk melihat detail"></canvas><nav id="tabs"><button>🌾 Detail Petak</button><button>📋 Aktivitas</button><button id="tm"></button></nav><div id="p"></div></main><div id="lb" role="dialog" aria-label="Foto progres"><small id="lbt"></small><img id="lbi" alt="Foto progres ladang"><div><button id="lbp">‹ Sebelumnya</button><button id="lbx">Tutup</button><button id="lbn">Berikutnya ›</button></div></div>
 <script>
@@ -877,7 +879,7 @@ function bukaAlbum(id){const o=data[sel],v=(o.riwayat||[]).find(q=>q.id===id);if
   if(a==='bagi'){try{await navigator.share({files:[media.file]})}catch(x){if(x.name!=='AbortError')lapor('Tidak bisa dibagikan langsung. Ketuk Simpan.')}return}
   t.disabled=true;arsip.tampilUang=el.querySelector('#auang').checked;mediaOpsi.ucapan=el.querySelector('#aucap').checked;try{await buatVideo(arsip,lapor);lapor('');el.querySelector('#ahasil').innerHTML=`<video class="hasil" src="${media.url}" controls playsinline muted></video><div class="dua"><button class="rt" data-a="bagi">📤 Bagikan</button><a class="rt" href="${media.url}" download="${media.file.name}">⬇️ Simpan</a></div>`}catch(x){lapor(x.message||'Gagal membuat video')}t.disabled=false}}
 $('p').addEventListener('click',e=>{const t=e.target.closest('[data-album]');if(t)bukaAlbum(t.dataset.album)});
-/* ---------- game kecil: rawat kebun, tebak panen, lencana ---------- */
+/* ---------- game kecil: rawat tanaman, tebak hasil dan harga ---------- */
 let game={},gameSiap=false,gameBuka=false,gamePesan='',efek=null,ulatMain=null;
 const wib=(mundur=0)=>new Date(Date.now()+7*36e5-mundur*864e5).toISOString().slice(0,10);
 const tamu=o=>!(DIADMIN&&ADM)&&!!KODE&&o.kode===KODE;
@@ -910,35 +912,32 @@ function gambarSakit(q,a,b,t){for(let i=0;i<9;i++){const px=a-24+(i%3)*14+(i/3|0
  if(q.layu)S('🥀',a+30,b-8,11);else if(q.haus)S('💧',a+30,b-8+Math.sin(t*3)*2,10)}
 function cekHujan(){if(!gameSiap||!basah())return;data.forEach((o,i)=>{if(tamu(o)&&o.tanam&&!game[i]?.[o.tanam]?.hujan?.includes(wib()))gameApi({petak:i,aksi:'hujan'}).then(render).catch(()=>{})})}
 function rawatKartu(o){if(!tamu(o)||!o.tanam)return '';const g=game[sel]?.[o.tanam]||{},q=kondisi(sel),sudah=k=>g[k]?.includes(wib());
- if(!q)return '<small class="ket">'+(hariKe(o)>=(o.lama||60)?'Sudah masa panen, tanaman tidak perlu dirawat lagi 🎉':'Tanaman belum perlu dirawat.')+'</small>';
- const b=(k,aktif,ya,tidak)=>`<button class="rt" data-game="${k}" ${aktif?'':'disabled'}>${aktif?ya:tidak}</button>`,sakit=keluhan(q);
- const cuaca=q.hujan?'🌧️ Sedang hujan, tanaman tersiram sendiri. Jangan semprot dulu.':q.panas?`☀️ Panas ${Math.round(info.suhu)}°C, tanaman cepat haus.`:'';
- return `<div class="r"><span>❤️ Kesehatan tanaman</span><b>${q.sehat}%</b></div><small class="ket">${sakit.join(' · ')||'🌱 Tanaman segar dan sehat'}${cuaca?'<br>'+cuaca:''}</small>`
- +'<div class="dua">'+b('siram',!q.hujan&&!sudah('siram'),'💧 Siram',q.hujan?'🌧️ Disiram hujan':'✅ Sudah disiram')+b('pupuk',q.nutrisi,'🌾 Beri pupuk','✅ Nutrisi cukup')+'</div>'
- +'<div class="dua">'+b('semprot',q.masa&&!q.hujan&&!sudah('semprot'),'🧴 Semprot',!q.masa?'⛔ Stop semprot':sudah('semprot')?'✅ Sudah disemprot':'🌧️ Tunggu reda')+b('ulat',q.ulat,'🐛 Usir ulat','✅ Bebas ulat')+'</div>'
- +'<div class="dua">'+b('gulma',q.gulma,'🌿 Cabut gulma','✅ Bebas gulma')+'</div>'
- +'<small class="ket">Ini kondisi permainan, bukan laporan kebun asli.</small>'}
-function lencana(o){const semua=Object.values(game[sel]||{}),gabung=k=>[...new Set(semua.flatMap(v=>v[k]||[]))].sort();
- let urut=0,maks=0,lalu=0;for(const d of gabung('hari')){const n=Date.parse(d)/864e5;urut=n-lalu===1?urut+1:1;lalu=n;maks=Math.max(maks,urut)}
- const jitu=(o.riwayat||[]).some(v=>{const t=game[sel]?.[v.tanam]?.tebak?.inv;return t&&Math.abs(t-v.kg)<=v.kg*.05});
- return [['🌾','Panen pertama',(o.riwayat||[]).length,1],['👀','Rajin cek 7 hari',maks,7],['💧','Siram 7 kali',gabung('siram').length,7],['🐛','Pengusir ulat',gabung('ulat').length,3],['💌','Penyemangat',pesanInv[sel]?.length?1:0,1],['🎯','Tebakan jitu',jitu?1:0,1]]}
-function blokTebak(o){const saya=tamu(o)?'inv':'adm',nama={inv:o.pemilik||'Investor',adm:'Pengelola'};
- const lalu=(o.riwayat||[]).slice().reverse().find(v=>game[sel]?.[v.tanam]?.tebak?.inv&&game[sel][v.tanam].tebak.adm);let s='';
- if(lalu){const t=game[sel][lalu.tanam].tebak,a=Math.abs(t.inv-lalu.kg),b=Math.abs(t.adm-lalu.kg);
-  s+=`<small class="ket">Panen ${tglID(lalu.panen)}: ${angka(+lalu.kg)} kg. ${esc(nama.inv)} ${angka(t.inv)} kg, Pengelola ${angka(t.adm)} kg.<br><b>${a===b?'Seri, traktir bareng 🤝':esc(nama[a>b?'inv':'adm'])+' yang mentraktir 🍜'}</b></small>`}
- if(!o.tanam)return s;const t=game[sel]?.[o.tanam]?.tebak||{};
- if(t[saya])return s+`<small class="ket">Tebakanmu: <b>${angka(t[saya])} kg</b>. ${t.inv&&t.adm?'Lawan: '+angka(t[saya==='inv'?'adm':'inv'])+' kg.':'Menunggu tebakan lawan.'}</small>`;
- if(hariKe(o)>=(o.lama||60)-7)return s+'<small class="ket">Tebakan sudah ditutup menjelang panen.</small>';
- return s+'<div class="dua"><input id="tebakKg" class="pilih" inputmode="decimal" placeholder="Tebak hasil (kg)"><button class="rt" data-game="tebak">🎯 Tebak</button></div>'}
-function kartuGame(o){if(!gameSiap||!o.pemilik||!(tamu(o)||(DIADMIN&&ADM)))return '';const g=game[sel]?.[o.tanam]||{},hariIni=wib();
- const q=tamu(o)&&o.tanam?kondisi(sel):null;
- return `<div class="card"><details ${gameBuka?'open':''} ontoggle="gameBuka=this.open"><summary><b>🎮 Main di kebun</b> · 🏅 ${lencana(o).filter(q=>q[2]>=q[3]).length}/6${q&&keluhan(q).length?' · ⚠️ perlu dirawat':''}</summary>`
- +rawatKartu(o)
- +(gamePesan?`<small class="ket">${gamePesan}</small>`:'')+blokTebak(o)
- +'<div class="lencana">'+lencana(o).map(([e,n,v,target])=>`<button data-info="${n}: ${Math.min(v,target)}/${target}" aria-label="${n}" class="${v>=target?'dapat':''}">${e}</button>`).join('')+'</div><small class="ket" id="infoLencana">Ketuk lencana untuk melihat namanya.</small></details></div>'}
-$('p').addEventListener('click',e=>{const t=e.target.closest('[data-info]');if(t)$('infoLencana').textContent=t.dataset.info});
+ if(!q)return '';
+ const b=(k,ikon,nama,bisa,perlu,tanda)=>`<button data-game="${k}" class="${perlu?'perlu':''}" ${bisa?'':'disabled'}><span>${ikon}</span>${nama}${bisa?'':`<i>${tanda||'✓'}</i>`}</button>`;
+ const sakit=keluhan(q),warna=q.sehat>=80?'#2f9e5b':q.sehat>=50?'#e0a100':'#d64545';
+ const status=ulatMain?gamePesan:sakit.join(' · ')||gamePesan||'🌱 Segar dan sehat';
+ return `<div class="nyawa"><i style="width:${q.sehat}%;background:${warna}"></i></div><small class="ket">${status}</small><div class="rawat">`
+ +b('siram','💧','Siram',!q.hujan&&!sudah('siram'),q.haus||q.layu,q.hujan?'🌧️':'')
+ +b('pupuk','🌾','Pupuk',q.nutrisi,q.nutrisi)
+ +b('semprot','🧴','Semprot',q.masa&&!q.hujan&&!sudah('semprot'),q.ulat||q.jamur,!q.masa?'⛔':q.hujan&&!sudah('semprot')?'🌧️':'')
+ +b('ulat','🐛','Ulat',q.ulat,q.ulat)+b('gulma','🌿','Gulma',q.gulma,q.gulma)
+ +'</div><small class="ket" style="opacity:.7">Hanya permainan, bukan kondisi kebun asli.</small>'}
+// dua tebakan: hasil timbang (kg) dan harga jual per kg, investor lawan pengelola
+const TEBAK=[{k:'tebak',simpan:'tebak',nilai:'kg',ikon:'⚖️',isi:'Tebak hasil (kg)',tulis:n=>angka(n)+' kg'},{k:'tebakHarga',simpan:'harga',nilai:'harga',ikon:'💰',isi:'Tebak harga per kg (Rp)',tulis:n=>rp(n)}];
+function blokTebak(o){const saya=tamu(o)?'inv':'adm',lawan=saya==='inv'?'adm':'inv',nama={inv:o.pemilik||'Investor',adm:'Pengelola'};
+ const t=game[sel]?.[o.tanam]||{},tutup=hariKe(o)>=(o.lama||60)-7;
+ return TEBAK.map(q=>{let s='';
+  const lalu=(o.riwayat||[]).slice().reverse().find(v=>{const a=game[sel]?.[v.tanam]?.[q.simpan];return a?.inv&&a.adm});
+  if(lalu){const a=game[sel][lalu.tanam][q.simpan],asli=+lalu[q.nilai],x=Math.abs(a.inv-asli),y=Math.abs(a.adm-asli),menang=x===y?'':x<y?'inv':'adm';
+   s+=`<small class="ket">${q.ikon} Panen ${tglID(lalu.panen)}: <b>${q.tulis(asli)}</b>. ${menang?'🏆 '+esc(nama[menang])+(Math.min(x,y)<=asli*.05?' menebak jitu':' paling dekat'):'Seri 🤝'}</small>`}
+  if(!o.tanam)return s;const a=t[q.simpan]||{};
+  if(a[saya])return s+`<small class="ket">${q.ikon} Tebakanmu <b>${q.tulis(a[saya])}</b> · ${a[lawan]?esc(nama[lawan])+' '+q.tulis(a[lawan]):'menunggu lawan'}</small>`;
+  if(tutup)return s+`<small class="ket">${q.ikon} Tebakan sudah ditutup.</small>`;
+  return s+`<div class="dua"><input id="isi_${q.k}" class="pilih" inputmode="${q.k==='tebak'?'decimal':'numeric'}" placeholder="${q.isi}"><button class="rt" data-game="${q.k}">🎯 Tebak</button></div>`}).join('')}
+function kartuGame(o){if(!gameSiap||!o.pemilik||!(tamu(o)||(DIADMIN&&ADM)))return '';const q=tamu(o)&&o.tanam?kondisi(sel):null,isi=rawatKartu(o)+blokTebak(o);
+ return isi?`<div class="card"><details ${gameBuka?'open':''} ontoggle="gameBuka=this.open"><summary><b>🎮 Main di kebun</b>${q?` · ❤️ ${q.sehat}%${keluhan(q).length?' ⚠️':''}`:''}</summary>${isi}</details></div>`:''}
 $('p').addEventListener('click',e=>{const t=e.target.closest('[data-game]');if(!t)return;const k=t.dataset.game;
- if(k==='tebak'){const kg=+$('tebakKg').value.replace(',','.');if(!(kg>0))return;if(!t.dataset.yakin){t.dataset.yakin=1;t.textContent='Kunci '+kg+' kg?';return}return aksiGame({petak:sel,aksi:'tebak',kg},'Tebakan terkunci 🔒')}
+ const q=TEBAK.find(v=>v.k===k);if(q){const teks=$('isi_'+k).value,n=k==='tebak'?+teks.replace(',','.'):+teks.replace(/\D/g,'');if(!(n>0))return;if(!t.dataset.yakin){t.dataset.yakin=1;t.textContent='Kunci '+q.tulis(n)+'?';return}return aksiGame({petak:sel,aksi:k,[q.nilai]:n},'')}
  const[a,b]=pos(sel);scrollTo({top:0,behavior:'smooth'});c.scrollIntoView({behavior:'smooth'});
  if(k==='ulat'||k==='gulma'){ulatMain={n:sel,k,daftar:[[a-16,b-4],[a+14,b-10],[a+2,b+9]]};gamePesan=`Ketuk 3 ${k} di gambar!`;render()}
  else{efek={n:sel,sampai:Date.now()+4000};aksiGame({petak:sel,aksi:k},{siram:'🌱 Tanamanmu segar lagi!',pupuk:'🌾 Nutrisinya sudah tercukupi!',semprot:'🧴 Tanamanmu terlindungi!'}[k])}});

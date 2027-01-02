@@ -12,8 +12,8 @@ function saring(g, saya, petak) {
   const hasil = {};
   for (const [m, v] of Object.entries(g || {})) {
     const selesai = (petak.riwayat || []).some((r) => r.tanam === m);
-    const t = v.tebak || {};
-    hasil[m] = selesai || t[saya] ? v : { ...v, tebak: {} };
+    const buka = (t) => (selesai || (t || {})[saya] ? t || {} : {});
+    hasil[m] = { ...v, tebak: buka(v.tebak), harga: buka(v.harga) };
   }
   return hasil;
 }
@@ -34,11 +34,12 @@ export async function onRequestPost({ request, env }) {
   const semua = await baca(env, 'game', '{}');
   const g = (((semua[d.petak] ||= {})[o.tanam]) ||= { hari: [], siram: [], ulat: [], tebak: {} });
   const hariIni = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10); // WIB
-  if (d.aksi === 'tebak') {
-    const kg = +d.kg, siapa = adm ? 'adm' : 'inv';
+  if (d.aksi === 'tebak' || d.aksi === 'tebakHarga') {
+    const harga = d.aksi === 'tebakHarga', nilai = +(harga ? d.harga : d.kg), siapa = adm ? 'adm' : 'inv';
     const umur = Math.floor((Date.now() - new Date(o.tanam + 'T00:00+07:00')) / 864e5);
-    if (!(kg > 0 && kg < 100000) || g.tebak[siapa] || umur >= (o.lama || 60) - 7) return res({ error: 'tebakan ditutup' }, 400);
-    g.tebak[siapa] = kg;
+    const t = harga ? (g.harga ||= {}) : g.tebak;
+    if (!(nilai > 0 && nilai < (harga ? 1000000 : 100000)) || t[siapa] || umur >= (o.lama || 60) - 7) return res({ error: 'tebakan ditutup' }, 400);
+    t[siapa] = nilai;
   } else if (!adm && ['kunjung', 'siram', 'hujan', 'pupuk', 'semprot', 'ulat', 'gulma'].includes(d.aksi)) {
     const k = d.aksi === 'kunjung' ? 'hari' : d.aksi;
     g.rawat ||= hariIni; // sejak hari ini tanaman di permainan perlu dirawat
