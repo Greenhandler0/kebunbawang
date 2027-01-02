@@ -733,6 +733,11 @@ let media=null,mediaSibuk='',mediaBuka=false;
 const mediaOpsi={nama:true,uang:false};
 // perkiraan penghasilan yang "terkumpul" menurut umur tanaman; belum uang diterima
 function progresUang(o){const H=hitung(o),utama=o.milik==='sendiri'?H.bersih:H.investor,lama=o.lama||60,bagian=Math.max(0,Math.min(hariKe(o),lama))/lama;return{utama,kini:utama*bagian,bagian}}
+// hasil panen yang sudah dicatat (bukan perkiraan): dipakai di video musim yang selesai
+function hasilAsli(o){let v=null;if(o.arsip)v=o.tampilUang?o.rv:null;else if(!o.tanam&&mediaOpsi.uang){const m=fotoMusim(o)[0]?.musim;v=(o.riwayat||[]).find(q=>q.tanam===m)}return v&&v.harga>0?v:null}
+function blokAsli(g,v,y){const H=hasil(v),sendiri=v.milik==='sendiri',n=sendiri?H.bersih:H.investor;
+ tulis(g,(n<0?'Rugi':'Untung')+(sendiri?' bersih (hasil akhir)':' investor (hasil akhir)'),y,40,'#bfe8c9');tulis(g,rp(n),y+90,80,'#ffd13f');
+ tulis(g,angka(+v.kg||0)+' kg × '+rp(+v.harga),y+165,40);if(!sendiri&&v.dibayar>0)tulis(g,'Total diterima '+rp(+v.dibayar),y+225,40)}
 function blokUang(g,o,y){const {utama,kini,bagian}=progresUang(o);
  tulis(g,utama<0?'Perkiraan rugi saat panen':'Perkiraan penghasilan saat panen',y,40,'#bfe8c9');tulis(g,rp(utama),y+90,80,'#ffd13f');
  tulis(g,'Progres '+Math.round(bagian*100)+'% · '+rp(Math.round(kini)),y+170,40);tulis(g,'Hanya perkiraan, belum uang diterima',y+230,32,'#bfe8c9')}
@@ -756,7 +761,7 @@ function hariFoto(f,o){const n=String(f.h||'').match(/\d+/);if(n)return +n[0];
  const h=Math.round((d-awal)/864e5);return h>=0&&h<=200?h:null}
 // satu layar bergaya kartu, dipakai untuk kartu cerita dan setiap adegan video
 // a: {judul, sub, gambar, ladang, zoom, kalimat, kaki, hari, t, alpha, uang}
-function layar(g,o,a){latarCerita(g);const t=a.t||0,lama=o.lama||60,uang=a.uang&&pakaiUang(o);
+function layar(g,o,a){latarCerita(g);const t=a.t||0,lama=o.lama||60,asli=a.uang?hasilAsli(o):null,uang=!!asli||(a.uang&&pakaiUang(o));
  for(let i=0;i<26;i++){const x0=(i*233)%KW,y0=KH-((i*419+t*(18+i%5*9))%KH);g.fillStyle=i%3?'#bfe8c91c':'#ffd13f24';g.beginPath();g.arc(x0+Math.sin(t+i)*18,y0,4+i%4*3,0,7);g.fill()}
  tulis(g,mediaOpsi.nama&&o.pemilik?'Kebun '+o.pemilik+' 🌱':'Kebun Bawang 🌱',130,54,'#bfe8c9');
  g.globalAlpha=a.alpha??1;tulis(g,a.judul,275,126);tulis(g,a.sub,345,36,'#ffd13f');
@@ -767,7 +772,7 @@ function layar(g,o,a){latarCerita(g);const t=a.t||0,lama=o.lama||60,uang=a.uang&
  if(a.ladang&&penuh/muat<1.2)gbr(penuh,1);else{gbr(penuh*1.1,.35);gbr(muat*(a.zoom||1),1)}
  g.restore();g.globalAlpha=a.alpha??1;g.strokeStyle='#ffffffd0';g.lineWidth=6;g.beginPath();g.roundRect(X,Y,W,T,48);g.stroke();
  tulis(g,a.kalimat,Y+T+95,46);
- if(uang)blokUang(g,o,1430);else tulis(g,a.kaki,1600,52,'#ffd13f');
+ if(asli)blokAsli(g,asli,1430);else if(uang)blokUang(g,o,1430);else tulis(g,a.kaki,1600,52,'#ffd13f');
  g.globalAlpha=1;}
 // adegan ladang beranimasi (kanvas web yang sedang bergerak)
 function adeganLadang(o,t,alpha){const h=hariKe(o),sisa=(o.lama||60)-h,ada=!o.arsip&&o.tanam&&h>=0;
@@ -822,18 +827,18 @@ $('p').addEventListener('click',e=>{const t=e.target.closest('[data-pesan]');if(
  fetch('/api/pesan?kode='+encodeURIComponent(KODE),{method:'POST',body:JSON.stringify({petak:n,teks})}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{pesanInv={...pesanInv,[n]:d};pesanStatus='✅ Terkirim ke pak tani';render()}).catch(()=>{pesanStatus='Gagal mengirim, coba lagi';render()})});
 /* ---------- album kenangan per musim ---------- */
 function bukaAlbum(id){const o=data[sel],v=(o.riwayat||[]).find(q=>q.id===id);if(!v)return;const H=hasil(v),i=sel;
- const arsip={...o,arsip:true,pemilik:v.pemilik,tanam:v.tanam,lama:Math.max(1,Math.round((new Date(v.panen)-new Date(v.tanam))/864e5))||60,foto:(o.foto||[]).filter(f=>f.musim===v.tanam)};
+ const arsip={...o,arsip:true,rv:v,tampilUang:true,pemilik:v.pemilik,tanam:v.tanam,lama:Math.max(1,Math.round((new Date(v.panen)-new Date(v.tanam))/864e5))||60,foto:(o.foto||[]).filter(f=>f.musim===v.tanam)};
  const br=(a,b)=>`<div class="r"><span>${a}</span><b>${b}</b></div>`,el=document.createElement('div');el.id='album';
  el.innerHTML=`<div class="isi"><button class="rt" data-a="tutup">✕ Tutup</button><h2>📖 Kebun ${esc(v.pemilik||'Bawang')}</h2><small>Petak ${i+1} · ${tglID(v.tanam)} – ${tglID(v.panen)}</small>`
   +`<div class="card">${br('Hasil panen',angka(+v.kg||0)+' kg')}${br('Harga jual per kg',rp(+v.harga||0))}${v.milik==='sendiri'?br('Untung bersih',rp(H.bersih)):br('Bagian investor',rp(H.investor))+br('Diterima investor',rp(+v.dibayar||0))}${v.catatan?`<small>📝 ${esc(v.catatan)}</small>`:''}</div>`
   +`<div class="g3">${arsip.foto.map(f=>`<figure><img data-f="${esc(f.id)}" alt="${esc(f.cat)}"><figcaption>${esc(f.h||f.tgl)}</figcaption></figure>`).join('')}</div>`
-  +(arsip.foto.length?'<button class="rt" data-a="video">🎞️ Buat video kenangan</button><small class="ket" id="astat"></small><div id="ahasil"></div>':'<small class="ket">Tidak ada foto pada musim ini.</small>')+'</div>';
+  +(arsip.foto.length?'<label class="opsi"><input type="checkbox" id="auang" checked> 💰 Sertakan hasil akhir di video</label><button class="rt" data-a="video">🎞️ Buat video kenangan</button><small class="ket" id="astat"></small><div id="ahasil"></div>':'<small class="ket">Tidak ada foto pada musim ini.</small>')+'</div>';
  document.body.appendChild(el);
  el.querySelectorAll('img[data-f]').forEach(async im=>{const id=im.dataset.f;try{if(!cache[id]){const j=await(await fetch('/api/foto?id='+encodeURIComponent(id)+'&kode='+encodeURIComponent(KODE),{headers:auth()})).json();if(!j.data)throw 0;cache[id]=j.data}im.src=cache[id]}catch(_){im.alt='Foto tidak bisa dibuka'}});
  el.onclick=async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,lapor=x=>{el.querySelector('#astat').textContent=x};
   if(a==='tutup')return el.remove();
   if(a==='bagi'){try{await navigator.share({files:[media.file]})}catch(x){if(x.name!=='AbortError')lapor('Tidak bisa dibagikan langsung. Ketuk Simpan.')}return}
-  t.disabled=true;try{await buatVideo(arsip,lapor);lapor('');el.querySelector('#ahasil').innerHTML=`<video class="hasil" src="${media.url}" controls playsinline muted></video><div class="dua"><button class="rt" data-a="bagi">📤 Bagikan</button><a class="rt" href="${media.url}" download="${media.file.name}">⬇️ Simpan</a></div>`}catch(x){lapor(x.message||'Gagal membuat video')}t.disabled=false}}
+  t.disabled=true;arsip.tampilUang=el.querySelector('#auang').checked;try{await buatVideo(arsip,lapor);lapor('');el.querySelector('#ahasil').innerHTML=`<video class="hasil" src="${media.url}" controls playsinline muted></video><div class="dua"><button class="rt" data-a="bagi">📤 Bagikan</button><a class="rt" href="${media.url}" download="${media.file.name}">⬇️ Simpan</a></div>`}catch(x){lapor(x.message||'Gagal membuat video')}t.disabled=false}}
 $('p').addEventListener('click',e=>{const t=e.target.closest('[data-album]');if(t)bukaAlbum(t.dataset.album)});
 /* ---------- game kecil: rawat kebun, tebak panen, lencana ---------- */
 let game={},gameSiap=false,gameBuka=false,gamePesan='',efek=null,ulatMain=null;
