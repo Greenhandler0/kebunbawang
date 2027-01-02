@@ -111,6 +111,7 @@ figure{flex-basis:86%}
 .dua{display:flex;gap:6px}.rt{flex:1;margin-top:8px;padding:8px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);color:inherit;font:inherit;font-weight:700}
 #pesan,#contoh{width:100%;box-sizing:border-box;margin-top:8px;padding:8px;font:inherit;font-size:16px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:inherit}
 .hasil{display:block;max-width:100%;max-height:60vh;margin:8px auto 0;border-radius:12px}a.rt{display:block;text-align:center;text-decoration:none;box-sizing:border-box}.sibuk [data-media]{opacity:.5}
+.opsi{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13.5px}.opsi input{width:18px;height:18px;margin:0}
 </style></head><body><main><canvas id="c" role="img" aria-label="Sembilan petak ladang bawang, ketuk untuk melihat detail"></canvas><nav id="tabs"><button>🌾 Detail Petak</button><button>📋 Aktivitas</button><button id="tm"></button></nav><div id="p"></div></main><div id="lb" role="dialog" aria-label="Foto progres"><small id="lbt"></small><img id="lbi" alt="Foto progres ladang"><div><button id="lbp">‹ Sebelumnya</button><button id="lbx">Tutup</button><button id="lbn">Berikutnya ›</button></div></div>
 <script>
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d');
@@ -723,6 +724,14 @@ $('p').addEventListener('click',async e=>{const t=e.target.closest('[data-kirim]
  }catch(x){if(x.name!=='AbortError')t.textContent='Gagal, ketuk sekali lagi'}});
 /* ---------- video timelapse dan kartu cerita (tanpa link, nama, atau angka uang) ---------- */
 let media=null,mediaSibuk='',mediaBuka=false;
+const mediaOpsi={nama:true,uang:false};
+// perkiraan penghasilan yang "terkumpul" menurut umur tanaman; belum uang diterima
+function progresUang(o){const H=hitung(o),utama=o.milik==='sendiri'?H.bersih:H.investor,lama=o.lama||60,bagian=Math.max(0,Math.min(hariKe(o),lama))/lama;return{utama,kini:utama*bagian,bagian}}
+function blokUang(g,o,y){const {utama,kini,bagian}=progresUang(o);
+ tulis(g,utama<0?'Perkiraan rugi saat panen':'Perkiraan penghasilan saat panen',y,40,'#bfe8c9');tulis(g,rp(utama),y+90,80,'#ffd13f');
+ g.fillStyle='#ffffff30';g.fillRect(140,y+135,800,22);g.fillStyle='#ffd13f';g.fillRect(140,y+135,800*bagian,22);
+ tulis(g,'Progres '+Math.round(bagian*100)+'% · '+rp(Math.round(kini)),y+220,40);tulis(g,'Hanya perkiraan, belum uang diterima',y+280,32,'#bfe8c9')}
+const pakaiUang=o=>mediaOpsi.uang&&o.tanam&&o.pemilik;
 const KW=1080,KH=1920;
 const fotoMusim=o=>{const f=o.foto||[],kini=f.filter(q=>!q.musim);return (kini.length?kini:f.filter(q=>q.musim===f[f.length-1]?.musim)).slice(-30)};
 function kanvas(){const k=document.createElement('canvas');k.width=KW;k.height=KH;return [k,k.getContext('2d')]}
@@ -736,9 +745,10 @@ function kalimatTani(o){const h=hariKe(o),d=basah()?['Hujan turun, saluran air k
  return d[new Date().getDate()%d.length]}
 function simpanMedia(blob,nama){if(media)URL.revokeObjectURL(media.url);media={petak:sel,url:URL.createObjectURL(blob),file:new File([blob],nama,{type:blob.type})}}
 async function buatKartu(o){const [k,g]=kanvas();latarCerita(g);const h=hariKe(o),sisa=(o.lama||60)-h;
- tulis(g,'Kebun Bawang 🌱',170,56,'#bfe8c9');tulis(g,'Hari ke-'+h,330,150);
+ tulis(g,mediaOpsi.nama&&o.pemilik?'Kebun '+o.pemilik+' 🌱':'Kebun Bawang 🌱',170,56,'#bfe8c9');tulis(g,'Hari ke-'+h,330,150);
+ if(pakaiUang(o)){gambarMuat(g,c,90,380,900,760);tulis(g,'👨‍🌾 “'+kalimatTani(o)+'”',1230,44);blokUang(g,o,1430)}else{
  gambarMuat(g,c,40,430,1000,1000);
- const y=tulis(g,'👨‍🌾 “'+kalimatTani(o)+'”',1560,52);tulis(g,sisa>0?sisa+' hari lagi panen':'Waktunya panen 🎉',y+140,46,'#ffd13f');
+ const y=tulis(g,'👨‍🌾 “'+kalimatTani(o)+'”',1560,52);tulis(g,sisa>0?sisa+' hari lagi panen':'Waktunya panen 🎉',y+140,46,'#ffd13f')}
  simpanMedia(await new Promise(ok=>k.toBlob(ok,'image/png')),'cerita-petak-'+(sel+1)+'.png')}
 async function buatVideo(o,lapor){
  const tipe=window.MediaRecorder&&['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
@@ -747,12 +757,16 @@ async function buatVideo(o,lapor){
   if(!cache[f.id]){const j=await(await fetch('/api/foto?id='+encodeURIComponent(f.id)+'&kode='+encodeURIComponent(KODE),{headers:auth()})).json();if(!j.data)continue;cache[f.id]=j.data}
   slide.push({f,im:await muatGambar(cache[f.id])})}
  if(!slide.length)throw new Error('Belum ada foto untuk dibuat video');
- const LAMA=1.6,total=2+slide.length*LAMA+2.5;
+ const LAMA=1.6,BUKA=mediaOpsi.uang?5:3.5,total=BUKA+slide.length*LAMA+2.5;
  const gambar_=t=>{latarCerita(g);
-  if(t<2){tulis(g,'Dari bibit',860,110);tulis(g,'sampai panen 🌱',1000,110);return}
-  const i=Math.floor((t-2)/LAMA);
+  if(t<BUKA){const uang=pakaiUang(o),y=uang?230:560,sisa=(o.lama||60)-hariKe(o);
+   tulis(g,mediaOpsi.nama&&o.pemilik?'Kebun '+o.pemilik:'Kebun Bawang',y,100);tulis(g,'Dari bibit sampai panen 🌱',y+110,54,'#bfe8c9');
+   g.fillStyle='#ffffff18';g.fillRect(90,y+190,900,470);tulis(g,'Petak '+(sel+1),y+290,64,'#ffd13f');
+   if(o.tanam){tulis(g,'Tanam: '+tglID(o.tanam),y+390,46);tulis(g,'Sekarang hari ke-'+Math.max(0,hariKe(o)),y+480,46);tulis(g,sisa>0?sisa+' hari lagi panen':'Siap panen 🎉',y+570,46)}else tulis(g,'Musim panen sudah selesai 🎉',y+430,46);
+   if(uang)blokUang(g,o,y+780);return}
+  const i=Math.floor((t-BUKA)/LAMA);
   if(i>=slide.length){const sisa=(o.lama||60)-hariKe(o),selesai=!fotoMusim(o).some(f=>!f.musim);tulis(g,selesai?'Panen! 🎉':sisa>0?sisa+' hari lagi panen':'Siap panen 🎉',940,100,'#ffd13f');return}
-  const {f,im}=slide[i],u=(t-2)/LAMA-i;g.globalAlpha=Math.min(1,u*5);gambarMuat(g,im,0,260,KW,1360,1+u*.07);g.globalAlpha=1;
+  const {f,im}=slide[i],u=(t-BUKA)/LAMA-i;g.globalAlpha=Math.min(1,u*5);gambarMuat(g,im,0,260,KW,1360,1+u*.07);g.globalAlpha=1;
   tulis(g,'Hari ke-'+String(f.h).replace(/\D/g,''),170,100);tulis(g,f.cat||'',1720,46);
   g.fillStyle='#ffd13f';g.fillRect(0,KH-14,KW*(i+u)/slide.length,14)};
  gambar_(0);const aliran=k.captureStream(30),rek=new MediaRecorder(aliran,{mimeType:tipe,videoBitsPerSecond:5e6}),potong=[];
@@ -761,10 +775,12 @@ async function buatVideo(o,lapor){
  rek.stop();await selesai;const jenis=tipe.split(';')[0];
  simpanMedia(new Blob(potong,{type:jenis}),'timelapse-petak-'+(sel+1)+'.'+(jenis.includes('mp4')?'mp4':'webm'))}
 function kartuMedia(o){if(o.pemilik===undefined||(!fotoMusim(o).length&&!o.tanam))return '';const m=media&&media.petak===sel?media:null;
- return `<div class="card"><details ${mediaBuka?'open':''} ontoggle="mediaBuka=this.open"><summary><b>🎬 Video dan kartu cerita</b></summary><div class="dua">`
+ return `<div class="card"><details ${mediaBuka?'open':''} ontoggle="mediaBuka=this.open"><summary><b>🎬 Video dan kartu cerita</b></summary>`
+ +[['nama','Tampilkan nama pemilik'],['uang','Tampilkan progres perkiraan penghasilan']].map(([k,l])=>`<label class="opsi"><input type="checkbox" data-opsi="${k}" ${mediaOpsi[k]?'checked':''}> ${l}</label>`).join('')+`<div class="dua">`
  +(fotoMusim(o).length?'<button class="rt" data-media="video">🎞️ Buat video</button>':'')+(o.tanam&&hariKe(o)>=0?'<button class="rt" data-media="kartu">🖼️ Buat kartu</button>':'')+`</div><small class="ket" id="mstat">${esc(mediaSibuk)}</small>`
  +(m?(m.file.type.startsWith('video')?`<video class="hasil" src="${m.url}" controls playsinline muted></video>`:`<img class="hasil" src="${m.url}" alt="Kartu cerita">`)
   +`<div class="dua"><button class="rt" data-media="bagi">📤 Bagikan</button><a class="rt" href="${m.url}" download="${m.file.name}">⬇️ Simpan</a></div>`:'')+'</details></div>'}
+$('p').addEventListener('change',e=>{const k=e.target.dataset.opsi;if(k)mediaOpsi[k]=e.target.checked});
 $('p').addEventListener('click',async e=>{const t=e.target.closest('[data-media]');if(!t)return;const jenis=t.dataset.media,lapor=x=>{mediaSibuk=x;const el=$('mstat');if(el)el.textContent=x};
  if(jenis==='bagi'){try{if(!navigator.canShare||!navigator.canShare({files:[media.file]}))return lapor('HP ini tidak bisa membagikan langsung. Ketuk Simpan, lalu unggah sendiri.');await navigator.share({files:[media.file]})}catch(x){if(x.name!=='AbortError')lapor('Gagal membagikan. Ketuk Simpan.')}return}
  if(t.disabled||e.target.closest('.sibuk'))return;const kotak=t.closest('details');if(kotak.classList.contains('sibuk'))return;kotak.classList.add('sibuk');
