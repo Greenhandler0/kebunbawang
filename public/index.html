@@ -786,8 +786,8 @@ function layar(g,o,a){latarCerita(g);const t=a.t||0,lama=o.lama||60,asli=a.uang?
  const X=60,Y=390,W=960,T=uang?780:960,im=a.gambar;
  g.save();g.shadowColor='#0009';g.shadowBlur=50;g.shadowOffsetY=20;g.fillStyle='#103d32';g.beginPath();g.roundRect(X,Y,W,T,48);g.fill();g.restore();
  g.save();g.beginPath();g.roundRect(X,Y,W,T,48);g.clip();
- const penuh=Math.max(W/im.width,T/im.height),muat=Math.min(W/im.width,T/im.height),gbr=(sk,al)=>{const l=im.width*sk,h=im.height*sk;g.globalAlpha=(a.alpha??1)*al;g.drawImage(im,X+(W-l)/2,Y+(T-h)/2,l,h)};
- if(a.ladang&&penuh/muat<1.2)gbr(penuh,1);else{gbr(penuh*1.1,.35);gbr(muat*(a.zoom||1),1)}
+ const penuh=Math.max(W/im.width,T/im.height),muat=Math.min((W-32)/im.width,(T-32)/im.height),gbr=(sk,al)=>{const l=im.width*sk,h=im.height*sk;g.globalAlpha=(a.alpha??1)*al;g.drawImage(im,X+(W-l)/2,Y+(T-h)/2,l,h)};
+ gbr(penuh*1.1,.35);gbr(muat*(a.zoom||1),1); // gambar selalu utuh: tulisan di tepi ladang tidak boleh terpotong
  g.restore();g.globalAlpha=a.alpha??1;g.strokeStyle='#ffffffd0';g.lineWidth=6;g.beginPath();g.roundRect(X,Y,W,T,48);g.stroke();
  tulis(g,a.kalimat,Y+T+95,46);
  if(asli)blokAsli(g,asli,1430);else if(uang)blokUang(g,o,1430);else tulis(g,a.kaki,1600,52,'#ffd13f');
