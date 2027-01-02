@@ -109,7 +109,7 @@ figure{flex-basis:86%}
 .bahan small{text-align:right;font-size:11.5px;overflow:hidden}.bahan.kepala{font-size:11px;font-weight:700;margin-top:8px}
 .bahan button{width:auto;height:28px;min-height:0;margin:0;padding:0;border:0;background:none;color:#d93636}
 .dua{display:flex;gap:6px}.rt{flex:1;margin-top:8px;padding:8px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);color:inherit;font:inherit;font-weight:700}
-#pesan{width:100%;box-sizing:border-box;margin-top:8px;padding:8px;font:inherit;font-size:16px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:inherit}
+#pesan,#contoh{width:100%;box-sizing:border-box;margin-top:8px;padding:8px;font:inherit;font-size:16px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:inherit}
 </style></head><body><main><canvas id="c" role="img" aria-label="Sembilan petak ladang bawang, ketuk untuk melihat detail"></canvas><nav id="tabs"><button>🌾 Detail Petak</button><button>📋 Aktivitas</button><button id="tm"></button></nav><div id="p"></div></main><div id="lb" role="dialog" aria-label="Foto progres"><small id="lbt"></small><img id="lbi" alt="Foto progres ladang"><div><button id="lbp">‹ Sebelumnya</button><button id="lbx">Tutup</button><button id="lbn">Berikutnya ›</button></div></div>
 <script>
 const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d');
@@ -695,14 +695,20 @@ $('p').addEventListener('click',e=>{const t=e.target.closest('[data-hapus],[data
 /* ---------- kirim kabar ke investor (hanya admin, sekali ketuk) ---------- */
 const drafKabar={};let kabarBuka=false;
 const fotoBaru=o=>(o.foto||[]).filter(f=>!f.musim).slice(-1)[0];
-function pesanKabar(o){const h=hariKe(o),sisa=(o.lama||60)-h,f=fotoBaru(o),m=HAMA[o.hama];
- return [`Hai ${o.pemilik} 🌱`,`Ada kabar dari Petak ${sel+1}. Bawang kita sudah hari ke-${h}, ${h<15?'tunas dan akarnya mulai tumbuh':h<35?'daunnya lagi semangat tumbuh':sisa>0?'umbinya mulai membesar':'sudah siap dipanen 🎉'}.`,
- f&&f.cat?`Dari kebun hari ini: ${f.cat}`:'',m?`Ada ${m[0].toLowerCase()}, sedang kami tangani ya.`:'',sisa>0?`Sekitar ${sisa} hari lagi panen.`:'',
- o.kode?`Intip kebunmu di sini: ${location.origin}/?kode=${encodeURIComponent(o.kode)}`:''].filter(Boolean).join('\n')}
+const CONTOH_KABAR='Hai {nama} 🌱\nPetak {petak}. Bawang mu sudah hari ke-{hari}.\nUpdate : Foto progress terbaru\nSekitar {sisa} hari lagi panen.\nCek kebunmu di sini: {link}';
+const contohKabar=()=>{try{return localStorage.getItem('contohKabar')||CONTOH_KABAR}catch(_){return CONTOH_KABAR}};
+function pesanKabar(o){const h=hariKe(o),sisa=(o.lama||60)-h;let t=contohKabar();
+ if(sisa<=0)t=t.replace(/^.*\{sisa\}.*$/m,'Sudah siap panen 🎉');
+ const isi={nama:o.pemilik,petak:sel+1,hari:h,sisa,link:o.kode?location.origin+'/?kode='+encodeURIComponent(o.kode):location.origin};
+ return t.replace(/\{(nama|petak|hari|sisa|link)\}/g,(_,k)=>isi[k])}
 function kartuKirim(o){if(!o.pemilik||!o.tanam||hariKe(o)<0)return '';const f=fotoBaru(o);
  return `<div class="card"><details ${kabarBuka?'open':''} ontoggle="kabarBuka=this.open"><summary><b>📣 Kabari ${esc(o.pemilik)}</b></summary><textarea id="pesan" rows="6" aria-label="Pesan">${esc(drafKabar[sel]??pesanKabar(o))}</textarea>`
  +(f?`<button class="rt" data-kirim="foto">📸 Kirim foto terbaru (${esc(f.h)})</button>`:'<small class="ket">Belum ada foto musim ini.</small>')
- +'<div class="dua"><button class="rt" data-kirim="wa">💬 WhatsApp</button><button class="rt" data-kirim="email">✉️ Email</button></div></details></div>'}
+ +'<div class="dua"><button class="rt" data-kirim="wa">💬 WhatsApp</button><button class="rt" data-kirim="email">✉️ Email</button></div>'
+ +`<details><summary>✏️ Ubah contoh kalimat</summary><textarea id="contoh" rows="6" aria-label="Contoh kalimat">${esc(contohKabar())}</textarea><small class="ket">{nama} {petak} {hari} {sisa} {link} terisi otomatis.</small><div class="dua"><button class="rt" data-contoh="simpan">💾 Simpan</button><button class="rt" data-contoh="awal">Kembalikan awal</button></div></details></details></div>`}
+$('p').addEventListener('click',e=>{const t=e.target.closest('[data-contoh]');if(!t)return;
+ try{if(t.dataset.contoh==='awal')localStorage.removeItem('contohKabar');else localStorage.setItem('contohKabar',$('contoh').value)}catch(_){t.textContent='Tidak bisa disimpan';return}
+ for(const k in drafKabar)delete drafKabar[k];render()});
 $('p').addEventListener('input',e=>{if(e.target.id==='pesan')drafKabar[sel]=e.target.value});
 $('p').addEventListener('click',async e=>{const t=e.target.closest('[data-kirim]');if(!t)return;const o=data[sel],teks=$('pesan').value,cara=t.dataset.kirim;
  if(cara==='wa')return void window.open('https://wa.me/?text='+encodeURIComponent(teks),'_blank');
