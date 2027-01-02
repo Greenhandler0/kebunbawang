@@ -34,7 +34,7 @@ svg text{fill:var(--ac)}svg circle:first-child[stroke]{stroke:var(--tr)}
 #tabs #tm{width:44px;flex:none}
 .grid.kecil{gap:6px}.kecil .st{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:12px}.kecil .st i{font-size:17px}.kecil .st b{font-size:14px;display:block}.kecil .st small{font-size:11px}
 .card.daftar{padding:2px 10px}
-.menu{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:8px}.menu button{position:relative;width:auto;margin:0;padding:8px 2px;font-size:11.5px;border-radius:14px;border:1px solid var(--ln);background:var(--sf);color:inherit}.menu svg{display:block;width:24px;height:24px;margin:0 auto 3px;fill:var(--ac)}.menu button[aria-expanded=true] svg{fill:#fff}.menu button[aria-expanded=true]{background:#17594a;color:#fff}.menu i{position:absolute;top:4px;right:6px;min-width:15px;border-radius:99px;background:#d64545;color:#fff;font:700 11px/15px system-ui}.panel>.card>details{border:0;margin:0;padding:0}.panel>.card>details>summary{display:none}
+.menu{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:8px}.menu button{position:relative;width:auto;margin:0;padding:8px 2px;font-size:11.5px;border-radius:14px;border:1px solid var(--ln);background:var(--sf);color:inherit}.menu svg{display:block;width:24px;height:24px;margin:0 auto 3px;fill:var(--ac)}.menu button[aria-expanded=true] svg{fill:#fff}.menu button[aria-expanded=true]{background:#17594a;color:#fff}.menu i{position:absolute;top:4px;right:6px;min-width:15px;border-radius:99px;background:#d64545;color:#fff;font:700 11px/15px system-ui}.panel.buka>.card>details{border:0;margin:0;padding:0}.panel.buka>.card>details>summary{display:none}.panel details.kabar{margin:0 0 6px;padding:7px 10px;font-size:13.5px}.kabar summary{min-height:0;padding:0;font-weight:700}.lipat summary{font-size:13px}.lapor.geser{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.lapor.geser button{flex:none}.panel [data-kirim]{font-size:13px;white-space:nowrap;padding:8px 2px}
 .kosong{text-align:center;background:var(--soft);border-radius:12px;padding:14px 12px;margin:8px 0}.kosong i{display:block;font-style:normal;font-size:34px}.kosong b{display:block;color:var(--ac)}.kosong small{display:block;color:var(--mu)}
 details{border-top:1px solid var(--ln);padding:6px 0;margin-top:6px}summary{cursor:pointer}details figure{margin:8px 0}
 body{font-size:15px;-webkit-tap-highlight-color:transparent}
@@ -654,8 +654,8 @@ function kegiatanKebun(o,h){const a=malam()?'pulang':jadwalKini(),lama=o.lama||6
  tugas.push(basah()?'cek saluran air':h>=lama-7?'kurangi siram menjelang panen':'siram dan siangi');
  return '👨‍🌾 Kebunmu sedang dikerjakan: '+tugas.join(', ')+'.'}
 function kabarKebun(o){const h=hariKe(o),lama=o.lama||60,adm=DIADMIN&&ADM;if(o.pemilik===undefined||h<0)return '';
- const info_=(w,judul,isi)=>`<div class="kabar ${w}"><b>${judul}</b><small>${isi}</small></div>`;
- let s='<div class="card"><b>🔔 Kabar kebunmu</b>',m=HAMA[o.hama];
+ const info_=(w,judul,isi)=>`<details class="kabar ${w}" ${w==='bahaya'?'open':''}><summary>${judul}</summary><small>${isi}</small></details>`;
+ let s='<div class="card">',m=HAMA[o.hama];
  if(m)s+=info_('bahaya',`🚨 Sedang diserang: ${m[0]}`,`Dilaporkan ${esc(o.hamaTgl||'')}. ${m[1]} ${m[2]}`);
  s+=info_('',kegiatanKebun(o,h),h>=lama?'Sudah waktunya panen 🎉':h<15?'Tanaman sedang tumbuh akar dan tunas.':h<35?'Daun sedang tumbuh, masa penting untuk pupuk.':'Umbi sedang membesar.');
  if(h<lama){const lembap=+info.lembap||0;
@@ -668,7 +668,7 @@ function kabarKebun(o){const h=hariKe(o),lama=o.lama||60,adm=DIADMIN&&ADM;if(o.p
   if(suhu!=null&&+suhu>=32)w('🥵 Panas terik','Cek kelembapan tanah. Siram pagi atau sore, hindari tengah hari.');
   if(suhu!=null&&+suhu<=19&&lembap>=85)w('🌫️ Dingin dan lembap','Waspada embun bulu. Cek lapisan keputihan atau keunguan pada daun.');
   if(h>=lama-7&&basah())w('🧅 Hujan menjelang panen','Umbi mudah busuk. Kuras air, panen saat cuaca cerah, lalu jemur sampai kering.')}
- if(adm)s+='<small style="display:block;margin-top:8px">Laporkan hasil cek kebun:</small><div class="lapor">'+[['','✅ Aman'],['ulat','🐛 Ulat'],['fusarium','🍂 Fusarium'],['trotol','🟣 Trotol'],['trips','🦟 Trips']].map(([k,l])=>`<button data-hama="${k}" class="${(o.hama||'')===k?'on':''}">${l}</button>`).join('')+'</div>';
+ if(adm)s+='<small class="ket" style="margin-top:8px">Lapor hasil cek:</small><div class="lapor geser">'+[['','✅ Aman'],['ulat','🐛 Ulat'],['fusarium','🍂 Fusarium'],['trotol','🟣 Trotol'],['trips','🦟 Trips']].map(([k,l])=>`<button data-hama="${k}" class="${(o.hama||'')===k?'on':''}">${l}</button>`).join('')+'</div>';
  return s+'</div>'}
 /* ---------- nutrisi hidroponik (hanya admin): gram, [vegetatif, umbi, semua fase] ---------- */
 const HIDRO=[['Calnit',650,550,600],['Fe EDDHA',20,20,20],['Mags',300,300,300],['MKP',120,120,120],['Vitaflex',20,20,20],['JavaGreen',25,25,25],['SOP',330,300,315]];
@@ -716,9 +716,8 @@ function pesanKabar(o){const h=hariKe(o),sisa=(o.lama||60)-h;let t=contohKabar()
  const isi={nama:o.pemilik,petak:sel+1,hari:h,sisa,link:o.kode?location.origin+'/?kode='+encodeURIComponent(o.kode):location.origin};
  return t.replace(/\{(nama|petak|hari|sisa|link)\}/g,(_,k)=>isi[k])}
 function kartuKirim(o){if(!o.pemilik||!o.tanam||hariKe(o)<0)return '';const f=fotoBaru(o);
- return `<div class="card"><details ${kabarBuka?'open':''} ontoggle="kabarBuka=this.open"><summary><b>📣 Kabari ${esc(o.pemilik)}</b></summary><textarea id="pesan" rows="6" aria-label="Pesan">${esc(drafKabar[sel]??pesanKabar(o))}</textarea>`
- +(f?`<button class="rt" data-kirim="foto">📸 Kirim foto terbaru (${esc(f.h)})</button>`:'<small class="ket">Belum ada foto musim ini.</small>')
- +'<div class="dua"><button class="rt" data-kirim="wa">💬 WhatsApp</button><button class="rt" data-kirim="email">✉️ Email</button></div>'
+ return `<div class="card"><details ${kabarBuka?'open':''} ontoggle="kabarBuka=this.open"><summary><b>📣 Kabari ${esc(o.pemilik)}</b></summary><textarea id="pesan" rows="4" aria-label="Pesan">${esc(drafKabar[sel]??pesanKabar(o))}</textarea>`
+ +'<div class="dua">'+(f?`<button class="rt" data-kirim="foto" title="Kirim foto terbaru (${esc(f.h)})">📸 Foto</button>`:'')+'<button class="rt" data-kirim="wa">💬 WhatsApp</button><button class="rt" data-kirim="email">✉️ Email</button></div>'
  +`<details><summary>✏️ Ubah contoh kalimat</summary><textarea id="contoh" rows="6" aria-label="Contoh kalimat">${esc(contohKabar())}</textarea><small class="ket">{nama} {petak} {hari} {sisa} {link} terisi otomatis.</small><div class="dua"><button class="rt" data-contoh="simpan">💾 Simpan</button><button class="rt" data-contoh="awal">Kembalikan awal</button></div></details></details></div>`}
 $('p').addEventListener('click',e=>{const t=e.target.closest('[data-contoh]');if(!t)return;
  try{if(t.dataset.contoh==='awal')localStorage.removeItem('contohKabar');else localStorage.setItem('contohKabar',$('contoh').value)}catch(_){t.textContent='Tidak bisa disimpan';return}
@@ -766,7 +765,8 @@ setTimeout(muatDoa,1500);setInterval(muatDoa,60000);
 // setelah panen dicatat, kalimat bawaan ("semoga panen banyak") disembunyikan; ucapan buatan sendiri tetap tampil
 const doaVideo=o=>doa[sel]||(musimPanen(o)?'':doaBawaan());
 function isianDoa(o){if(!((DIADMIN&&ADM)||tamu(o)))return '';
- return `<small class="ket">Ucapan di video dan kartu:</small><textarea id="isiDoa" rows="2" maxlength="80" aria-label="Ucapan di video" placeholder="${esc(doaBawaan())}">${esc(drafDoa[sel]??doa[sel]??doaBawaan())}</textarea><button class="rt" data-doa>Simpan ucapan</button><small class="ket">${esc(doaStatus[sel]||'Kosongkan lalu simpan untuk kembali ke kalimat bawaan.')}</small>`}
+ return `<details class="lipat" ${doaBuka?'open':''} ontoggle="doaBuka=this.open"><summary>✏️ Ubah ucapan video dan kartu</summary><textarea id="isiDoa" rows="2" maxlength="80" aria-label="Ucapan di video" placeholder="${esc(doaBawaan())}">${esc(drafDoa[sel]??doa[sel]??doaBawaan())}</textarea><button class="rt" data-doa>Simpan ucapan</button><small class="ket">${esc(doaStatus[sel]||'Kosongkan lalu simpan untuk kembali ke kalimat bawaan.')}</small></details>`}
+let doaBuka=false;
 $('p').addEventListener('input',e=>{if(e.target.id==='isiDoa')drafDoa[sel]=e.target.value});
 $('p').addEventListener('click',e=>{if(!e.target.closest('[data-doa]'))return;const n=sel,isi=$('isiDoa').value.replace(/\s+/g,' ').trim(),teks=isi===doaBawaan()?'':isi;
  const beres=t=>{doa={...doa,[n]:t};if(!t)delete doa[n];delete drafDoa[n];doaStatus[n]='✅ Ucapan tersimpan. Buat ulang video atau kartunya.';render()};
@@ -901,12 +901,12 @@ const IKON={
 function menuPetak(o){const adm=DIADMIN&&ADM,awas=HAMA[o.hama]||(o.tanam&&hariKe(o)<(o.lama||60)&&(basah()||+info.lembap>=85)),q=tamu(o)&&o.tanam?kondisi(sel):null;
  const m=[['kabari','Kabari',adm?kartuKirim(o):''],['ucapan','Ucapan',kartuPesan(o),adm&&pesanBaru(sel)?'•':''],['kebun','Kebun',kabarKebun(o),awas?'!':''],['tani','Bertani',kartuGame(o),q&&keluhan(q).length?'!':''],['video','Video',kartuMedia(o)]].filter(v=>v[2]);
  if(!m.length)return '';const p=m.find(v=>v[0]===menuBuka);
- return `<div class="menu">${m.map(([k,nama,,tanda])=>`<button data-menu="${k}" aria-expanded="${k===menuBuka}">${IKON[k]}${nama}${tanda?`<i>${tanda}</i>`:''}</button>`).join('')}</div>`+(p?`<div class="panel">${p[2].replace('<details ','<details open ')}</div>`:'')}
+ return `<div class="menu">${m.map(([k,nama,,tanda])=>`<button data-menu="${k}" aria-expanded="${k===menuBuka}">${IKON[k]}${nama}${tanda?`<i>${tanda}</i>`:''}</button>`).join('')}</div>`+(p?(['kabari','tani','video'].includes(p[0])?`<div class="panel buka">${p[2].replace('<details ','<details open ')}</div>`:`<div class="panel">${p[2]}</div>`):'')}
 $('p').addEventListener('click',e=>{const t=e.target.closest('[data-menu]');if(!t)return;menuBuka=menuBuka===t.dataset.menu?'':t.dataset.menu;
  gameBuka=menuBuka==='tani';if(!gameBuka)ulatMain=null;render()}); // efek permainan di ladang hanya saat panelnya terbuka
 function kartuMedia(o){if(o.pemilik===undefined||(!fotoMusim(o).length&&!o.tanam))return '';const m=media&&media.petak===sel?media:null;
  return `<div class="card"><details ${mediaBuka?'open':''} ontoggle="mediaBuka=this.open"><summary><b>🎬 Video dan kartu cerita</b></summary>`
- +isianDoa(o)+'<div class="opsi-baris"><small>Tampilkan:</small>'+[['nama','👤 Nama'],['uang','💰 Penghasilan'],['ucapan','🤲 Ucapan']].map(([k,l])=>`<label class="opsi"><input type="checkbox" data-opsi="${k}" ${mediaOpsi[k]?'checked':''}> ${l}</label>`).join('')+`</div><div class="dua">`
+ +isianDoa(o)+'<div class="opsi-baris">'+[['nama','👤 Nama'],['uang','💰 Penghasilan'],['ucapan','🤲 Ucapan']].map(([k,l])=>`<label class="opsi"><input type="checkbox" data-opsi="${k}" ${mediaOpsi[k]?'checked':''}> ${l}</label>`).join('')+`</div><div class="dua">`
  +(fotoMusim(o).length?'<button class="rt" data-media="video">🎞️ Buat video</button>':'')+(o.tanam&&hariKe(o)>=0?'<button class="rt" data-media="kartu">🖼️ Buat kartu</button>':'')+`</div><small class="ket" id="mstat">${esc(mediaSibuk)}</small>`
  +(m?(m.file.type.startsWith('video')?`<video class="hasil" src="${m.url}" controls playsinline muted></video>`:`<img class="hasil" src="${m.url}" alt="Kartu cerita">`)
   +`<div class="dua"><button class="rt" data-media="bagi">📤 Bagikan</button><a class="rt" href="${m.url}" download="${m.file.name}">⬇️ Simpan</a></div>`:'')+'</details></div>'}
@@ -929,7 +929,7 @@ setTimeout(muatPesan,1500);setInterval(muatPesan,60000);
 function kartuPesan(o){const p=pesanBaru(sel),semua=pesanInv[sel]||[],akhir=semua.filter(q=>!q.kode||q.kode===KODE).pop();
  if(DIADMIN&&ADM)return semua.length?`<div class="card">${p?`💌 <b>${esc(o.pemilik)}:</b> ${esc(p.teks)}`:'<b>💌 Ucapan investor</b>'}${daftarUcapan(semua,true)}</div>`:'';
  if(!KODE||o.kode!==KODE)return '';
- return `<div class="card"><b>💌 Semangati pak tani</b><div class="lapor">${['💪 Semangat!','🌱 Tumbuh subur ya','❤️ Terima kasih','☕ Jangan lupa istirahat'].map(t=>`<button data-pesan="${t}">${t}</button>`).join('')}</div>`
+ return `<div class="card"><div class="lapor geser">${['💪 Semangat!','🌱 Tumbuh subur ya','❤️ Terima kasih','☕ Jangan lupa istirahat'].map(t=>`<button data-pesan="${t}">${t}</button>`).join('')}</div>`
  +`<div class="dua"><input id="tulisPesan" class="pilih" maxlength="40" placeholder="Tulis sendiri…"><button class="rt" data-pesan="">Kirim</button></div><small class="ket">${esc(pesanStatus)}</small>${akhir?`<small class="ket">Ucapan terakhirmu: ${esc(akhir.teks)}</small>`:''}</div>`}
 $('p').addEventListener('click',e=>{const t=e.target.closest('[data-pesan]');if(!t)return;const teks=t.dataset.pesan||$('tulisPesan').value.trim(),n=sel;if(!teks)return;
  fetch('/api/pesan?kode='+encodeURIComponent(KODE),{method:'POST',body:JSON.stringify({petak:n,teks})}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{pesanInv={...pesanInv,[n]:d};pesanStatus='✅ Terkirim ke pak tani';render()}).catch(()=>{pesanStatus='Gagal mengirim, coba lagi';render()})});
